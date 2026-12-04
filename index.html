@@ -109,8 +109,6 @@ h2{font-size:28px;line-height:1.1;margin:8px 0 14px;letter-spacing:-.01em}
 .invite .duo{display:flex;justify-content:center;align-items:flex-end;gap:18px;padding:18px 10px 6px;min-height:150px}
 .invite .duo img{image-rendering:pixelated;max-height:130px}
 .invite h3{margin:6px 14px 14px;font-size:20px}
-.wedding{background:linear-gradient(#ffd6e7,#fff1f6);border-color:#b5487a;box-shadow:0 8px 0 #b5487a}
-.wedding .bar{background:#b5487a}
 .hearts{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .hearts i{position:absolute;bottom:-20px;color:#ff5f99;font-style:normal;animation:up 3s linear forwards}
 @keyframes up{to{transform:translateY(-120vh) rotate(30deg);opacity:0}}
@@ -264,54 +262,44 @@ const P=(o)=>o;
 const PROFILES=[
 P({id:'lilyleaf',name:'LilyLeaf',lvl:68,job:'Priest',family:'Magician',world:'windia',loc:'Seattle, WA',play:'Night owl',intent:'Long-term relationship',interests:['Party Quests','Bossing','Pet care'],mob:2230100,color:'#7fb5ff',back:true,
  look:{skin:2000,hair:31040,face:21000,gear:[1041002,1061002,1072001,1382000]},
- items:[[1382009,'Maple Staff'],[2000005,'Power Elixir'],[4001126,'Maple Leaf']],
  prompts:[['Green flag','Doesn\'t KS.'],['I\'ll fall for you if','you say "ty for the haste" without being asked.'],['My love language','Holy Symbol. Every 2 minutes. Forever.']]}),
 P({id:'xxdarkslayerxx',name:'xXDarkSlayerXx',lvl:41,job:'Fighter',family:'Warrior',world:'zenith',loc:'Columbus, OH',play:'Weekend warrior',intent:'Just vibing',interests:['Grinding','Jump Quests','Smega spamming'],mob:3210100,color:'#c0392b',back:true,
  look:{skin:2001,hair:30030,face:20000,gear:[1040002,1060002,1072001,1302000]},
- items:[[1302020,'Maple Sword'],[1092030,'Maple Shield'],[2000002,'White Potion']],
  prompts:[['Typical Sunday','Grinding Wild Boars until my mom calls me for dinner.'],['Biggest scroll I\'ve ever passed','A 10% on my only good helmet. It worked. I cried.'],['Dealbreaker','You "buy" my Elixirs and run.']]}),
 P({id:'mesosmuncher',name:'MesosMuncher',lvl:55,job:'Bandit',family:'Thief',world:'windia',loc:'Toronto, ON',play:'Always AFK',intent:'Short-term fun',interests:['Free Market flipping','Scroll gambling','Rare drop hunting'],mob:9300018,color:'#3b3b3b',back:false,
  look:{skin:2000,hair:30020,face:20002,gear:[1040006,1060006,1072001,1332000]},
- items:[[1332000,'Dagger'],[4031138,'Sack of Mesos'],[2030000,'Return Scroll']],
  prompts:[['My most irrational fear','The Free Market crashing while I\'m asleep.'],['My Free Market shop sells','Overpriced pots and broken dreams.'],['Together we could','Corner the Ilbi market.']]}),
 P({id:'snailbae',name:'SnailBae',lvl:8,job:'Beginner',family:'Beginner',world:'zenith',loc:'',play:'Weekend warrior',intent:'Figuring out my goals',interests:['Questing','AFK in Henesys','Omok'],mob:100100,color:'#f6c445',back:true,
  look:{skin:2003,hair:31000,face:21001,gear:[1041006,1061002,1072001]},
- items:[[2000000,'Red Potion'],[4000019,'Snail Shell']],
  prompts:[['Fun fact','I\'ve been on Maple Island for 3 weeks and I\'m not leaving.'],['Green flag','Gives free Red Potions.'],['Never have I ever','Left Amherst.']]}),
 P({id:'zakumslayer',name:'ZakumSlayer',lvl:84,job:'Crusader',family:'Warrior',world:'windia',loc:'Austin, TX',play:'Night owl',intent:'Long-term, open to short',interests:['Bossing','Scroll gambling','Grinding'],mob:8800000,color:'#4b5d7a',back:true,
  look:{skin:2002,hair:30120,face:20000,gear:[1040002,1060002,1072001,1302000]},
- items:[[1002357,'Zakum Helmet'],[1122000,'Horntail Necklace'],[2000005,'Power Elixir']],
  prompts:[['My most irrational fear','Zakum on a bad connection.'],['A shower thought','What if the Eye of Fire was the friends we made along the way?'],['I go crazy for','A Bishop who doesn\'t die in arms phase.']]}),
 P({id:'archerella',name:'Archerella',lvl:47,job:'Hunter',family:'Bowman',world:'windia',loc:'Vancouver, BC',play:'Morning grinder',intent:'Life partner',interests:['AFK in Henesys','Party Quests','NX fashion'],mob:1210102,color:'#5aa83c',back:true,
  look:{skin:2000,hair:31050,face:21000,gear:[1041002,1061002,1072001,1452002]},
- items:[[1452016,'Maple Bow'],[2060000,'Arrow for Bow'],[4000001,'Orange Mushroom Cap']],
  prompts:[['Typical Sunday','AFK in the Free Market.'],['Green flag','Says "cc" before taking my spot. Then actually cc\'s.'],['The mob I\'d take on a first date','Orange Mushroom. Classic, cute, drops mesos.']]}),
 P({id:'ludilove',name:'LudiLove',lvl:61,job:'Ice/Lightning Wizard',family:'Magician',world:'zenith',loc:'Chicago, IL',play:'Weekend warrior',intent:'Short-term, open to long',interests:['Party Quests','Jump Quests','Omok'],mob:3230100,color:'#3aa0d8',back:false,
  look:{skin:2001,hair:31040,face:21001,gear:[1041006,1061002,1072001,1382000]},
- items:[[1382009,'Maple Staff'],[4031593,'Ludibrium Pass'],[2000006,'Mana Elixir']],
  prompts:[['I\'m convinced that','LPQ is the best first date.'],['Dealbreaker','You leave the party at stage 8.'],['My simple pleasures','Chain Lightning on a full map.']]}),
 P({id:'nautigal',name:'NautiGal',lvl:33,job:'Gunslinger',family:'Pirate',world:'zenith',loc:'Honolulu, HI',play:'Morning grinder',intent:'Just vibing',interests:['Questing','Pet care','NX fashion'],mob:1110101,color:'#1e8c8c',back:true,
  look:{skin:2002,hair:31000,face:21000,gear:[1041002,1061002,1072001,1482000]},
- items:[[1492000,'Pistol'],[2330000,'Bullet'],[2030000,'Return Scroll']],
  prompts:[['Unusual skills','Can fall off a rope in under a second.'],['Biggest risk I\'ve taken','Going pirate before anyone knew how to play pirate.'],['Green flag','Doesn\'t ask "what class is that?"']]}),
 P({id:'orbisangel',name:'OrbisAngel',lvl:74,job:'Hermit',family:'Thief',world:'windia',loc:'Brooklyn, NY',play:'Night owl',intent:'Long-term relationship',interests:['Jump Quests','Bossing','Leeching'],mob:4230116,color:'#c7b6ff',back:true,
  look:{skin:2000,hair:30000,face:20001,gear:[1040006,1060006,1072001,1472000]},
- items:[[1472030,'Maple Claw'],[2070006,'Ilbi Throwing-Stars'],[2000005,'Power Elixir']],
  prompts:[['The way to win me over','Tell me which tower floor you\'re on and I\'ll meet you there.'],['My greatest strength','Haste. You\'re welcome.'],['I want someone who','Can do the Orbis jump quest without crying.']]}),
 ];
 // Profile setup options
-const PLAYTIMES=['Morning grinder','Night owl','Weekend warrior','Always AFK'];
+const PLAYTIMES=['Morning grinder','After work','Night owl','Weekend warrior','Always AFK'];
 const INTENTS=['Life partner','Long-term relationship','Long-term, open to short','Short-term, open to long','Short-term fun','Just vibing','Figuring out my goals'];
 const INTERESTS=['Bossing','Party Quests','Jump Quests','Grinding','Questing','Free Market flipping','NX fashion','Scroll gambling','Leeching','Smega spamming','Omok','Pet care','Rare drop hunting','AFK in Henesys'];
 const PROMPTS=['Green flag','Dealbreaker','My most irrational fear','I\'ll fall for you if','Typical Sunday','My love language','Biggest scroll I\'ve ever passed','My Free Market shop sells','The mob I\'d take on a first date','I\'m convinced that','A shower thought','Together we could','My simple pleasures','I go crazy for','Fun fact','Never have I ever','Unusual skills','The way to win me over','My greatest strength','I want someone who'];
-const SHOWCASE=[[1002357,'Zakum Helmet'],[1122000,'Horntail Necklace'],[1092030,'Maple Shield'],[1302020,'Maple Sword'],[1382009,'Maple Staff'],[1452016,'Maple Bow'],[1472030,'Maple Claw'],[2070006,'Ilbi Throwing-Stars'],[2000005,'Power Elixir'],[2000000,'Red Potion'],[2000002,'White Potion'],[5220000,'Gachapon Ticket'],[4001126,'Maple Leaf'],[2030000,'Return Scroll'],[4000019,'Snail Shell']];
 const FAMILIES=['Beginner','Warrior','Magician','Bowman','Thief','Pirate'];
-const REPLIES=['can u carry me through LPQ','lol same','brb mom says dinner','wanna go to henesys pq?','ty for the haste','no ks pls 🙏','do u have a spare elixir','ur so cute even at lvl 1','omg i just leveled','meet me at the FM ch1','i think i love u (mesos)','lets go to amoria sometime'];
+const REPLIES=['can u carry me through LPQ','lol same','brb mom says dinner','wanna go to henesys pq?','ty for the haste','no ks pls 🙏','do u have a spare elixir','ur so cute even at lvl 1','omg i just leveled','meet me at the FM ch1','i think i love u (mesos)','wanna do kpq later'];
 
 /* ---------- state ---------- */
 const KEY='hingestory.v1';
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
-const DEF={seen:[],matches:[],chats:{},married:null,ticketDay:'',tickets:1,me:null,likesYou:['lilyleaf','orbisangel'],crCache:{}};
+const DEF={seen:[],matches:[],chats:{},ticketDay:'',tickets:1,me:null,likesYou:['lilyleaf','orbisangel'],crCache:{}};
 let S;
 try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=structuredClone(DEF)}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -319,7 +307,7 @@ if(S.ticketDay!==today()){S.ticketDay=today();S.tickets=1;save()}
 const byId=id=>PROFILES.find(p=>p.id===id);
 // Saves from the old editable profile (no ClassicRank link) are dropped.
 if(S.me&&!S.me.world){S.me=null;save()}
-if(S.me&&!S.me.prefs){Object.assign(S.me,{loc:'',play:'',intent:'',interests:[],prompts:[['',''],['',''],['','']],items:[],prefs:{min:1,max:200,world:'any',fam:[...FAMILIES]},done:false});save()}
+if(S.me&&!S.me.prefs){Object.assign(S.me,{loc:'',play:'',intent:'',interests:[],prompts:[['',''],['',''],['','']],prefs:{min:1,max:200,world:'any',fam:[...FAMILIES]},done:false});save()}
 const photoImg=(m,cls)=>m.photo?img([m.photo],stand(),cls,m.name):img([],stand(),cls,m.name);
 const myImg=cls=>S.me?photoImg(S.me,cls):img([],stand(),cls,'');
 const ready=()=>!!(S.me&&S.me.done);
@@ -347,7 +335,6 @@ function cardHTML(p,likeable,visual){
   ${pr(0)}
   <div class="block vitals"><small>Looking for</small><div class="intent">${esc(p.intent||'?')}</div><small style="margin-bottom:6px">Interests</small><div class="chips">${(p.interests||[]).map(t=>`<span>${esc(t)}</span>`).join('')}</div>${h('vitals')}</div>
   ${pr(1)}
-  <div class="block gear"><p>Showcase items</p><div class="items">${(p.items||[]).map(([id,n])=>`<div class="item"><div class="ic">${itemImg(id,n)}</div>${esc(n)}</div>`).join('')}</div>${h('gear')}</div>
   ${pr(2)}`;
 }
 function renderDeck(){
@@ -357,7 +344,7 @@ function renderDeck(){
   if(!cur){
     const any=PROFILES.some(p=>!S.seen.includes(p.id));
     $('deck').innerHTML=`<div class="empty">${img([mobURL(100100)],'','', 'Snail')}<h2>${any?'Nobody matches your preferences':'You\'ve seen everyone in this channel'}</h2><p class="muted">${any?'Widen your level range, world or jobs to see more Maplers.':'Change channel to see them again.'}</p><button class="btn" id="cc">${any?'Edit preferences':'Change channel'}</button></div>`;
-    $('cc').onclick=any?()=>{go('me');openStep(6)}:()=>{S.seen=S.seen.filter(id=>S.matches.includes(id));save();renderDeck()};
+    $('cc').onclick=any?()=>{go('me');openStep(5)}:()=>{S.seen=S.seen.filter(id=>S.matches.includes(id));save();renderDeck()};
     return;
   }
   const p=cur,rare=S.likesYou.includes(p.id)&&p.id==='orbisangel';
@@ -367,7 +354,6 @@ function renderDeck(){
 function quoteFor(what){
   const p=cur;
   if(what==='photo')return `Their look (${p.job}, Lv. ${p.lvl})`;
-  if(what==='gear')return `Their showcase: ${p.items.map(i=>i[1]).join(', ')}`;
   if(what==='vitals')return `Looking for ${p.intent}, into ${p.interests.join(', ')}`;
   const i=+what.split(':')[1];return `${p.prompts[i][0]}: "${p.prompts[i][1]}"`;
 }
@@ -403,7 +389,6 @@ $('passBtn').onclick=()=>{if(!cur)return;S.seen.push(cur.id);S.likesYou=S.likesY
 function showModal(html,cls){
   $('modalBody').innerHTML=html;$('modal').hidden=false;
   const h=$('hearts');h.innerHTML='';
-  if(cls==='wedding')for(let i=0;i<24;i++){const e=document.createElement('i');e.textContent='♥';e.style.left=Math.random()*100+'%';e.style.fontSize=(14+Math.random()*20)+'px';e.style.animationDelay=Math.random()*2+'s';h.appendChild(e)}
 }
 const closeModal=()=>{$('modal').hidden=true;$('hearts').innerHTML=''};
 function partyInvite(p){
@@ -430,46 +415,34 @@ function renderLikes(){
 function renderMatches(){
   if(!ready()){needProfile($('matchesWrap'));return}
   const m=S.matches.map(byId).filter(Boolean);
-  let top='';
-  if(S.married){const p=byId(S.married);if(p)top=`<div class="panel" style="background:#ffe3ef"><b>💍 Married to ${esc(p.name)}</b><div class="muted" style="font-size:14px">Wedding held at the Amoria Chapel. Endgame reached.</div></div>`}
-  $('matchesWrap').innerHTML=`<h2>Your party</h2>${top}<div class="list">${m.length?m.map(p=>{const c=S.chats[p.id]||[];const last=c[c.length-1];return `<button class="li" data-c="${p.id}"><span class="av">${charImg(p.look,'',p.color)}</span><span><b>${esc(p.name)}</b><small>${esc(last?last.t:'Say hi!')}</small></span><span class="go">›</span></button>`}).join(''):'<div class="empty"><p class="muted">No party members yet. Like someone on Discover.</p></div>'}</div>`;
+  $('matchesWrap').innerHTML=`<h2>Your party</h2><div class="list">${m.length?m.map(p=>{const c=S.chats[p.id]||[];const last=c[c.length-1];return `<button class="li" data-c="${p.id}"><span class="av">${charImg(p.look,'',p.color)}</span><span><b>${esc(p.name)}</b><small>${esc(last?last.t:'Say hi!')}</small></span><span class="go">›</span></button>`}).join(''):'<div class="empty"><p class="muted">No party members yet. Like someone on Discover.</p></div>'}</div>`;
   $('matchesWrap').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>openChat(b.dataset.c));
 }
 function openChat(id){
   const p=byId(id);if(!p)return;const c=S.chats[id]=S.chats[id]||[];
-  const mine=c.filter(x=>x.who==='me').length;
-  const canPropose=mine>=4&&!S.married;
-  $('matchesWrap').innerHTML=`<div class="chathead"><button class="back" id="back" aria-label="Back">‹</button><span class="li" style="padding:0;background:none"><span class="av" style="width:44px;height:44px">${charImg(p.look,'',p.color)}</span><b>${esc(p.name)}</b></span><div class="acts">${canPropose?'<button class="btn rare" id="propose">Propose in Amoria</button>':''}<button class="btn alt" id="unm">Unmatch</button></div></div>
+  $('matchesWrap').innerHTML=`<div class="chathead"><button class="back" id="back" aria-label="Back">‹</button><span class="li" style="padding:0;background:none"><span class="av" style="width:44px;height:44px">${charImg(p.look,'',p.color)}</span><b>${esc(p.name)}</b></span><div class="acts"><button class="btn alt" id="unm">Unmatch</button></div></div>
   <div class="chatbox" id="cb">${c.map(l=>`<div class="ln ${l.who==='me'?'me':l.who==='sys'?'sys':'party-ln'}">${l.who==='sys'?'':esc(l.who==='me'?S.me.name:p.name)+' : '}${esc(l.t)}</div>`).join('')||'<div class="ln sys">You are now in a party with '+esc(p.name)+'.</div>'}</div>
-  ${S.married===id?'':`<form class="compose" id="cf"><input id="ct" maxlength="120" placeholder="Party chat..." autocomplete="off"><button class="btn">Send</button></form>`}
-  ${!canPropose&&!S.married?`<p class="muted" style="font-size:13px">${Math.max(0,4-mine)} more message${4-mine===1?'':'s'} until you can propose in Amoria.</p>`:''}`;
+  <form class="compose" id="cf"><input id="ct" maxlength="120" placeholder="Party chat..." autocomplete="off"><button class="btn">Send</button></form>`;
   const cb=$('cb');cb.scrollTop=cb.scrollHeight;
   $('back').onclick=renderMatches;
   $('unm').onclick=()=>unmatch(id);
-  if($('propose'))$('propose').onclick=()=>wedding(p);
-  if($('cf'))$('cf').onsubmit=e=>{e.preventDefault();const t=$('ct').value.trim();if(!t)return;c.push({who:'me',t});save();openChat(id);
+  $('cf').onsubmit=e=>{e.preventDefault();const t=$('ct').value.trim();if(!t)return;c.push({who:'me',t});save();openChat(id);
     setTimeout(()=>{if(!S.matches.includes(id))return;c.push({who:'them',t:REPLIES[(c.length*7+id.length)%REPLIES.length]});save();if(!$('v-matches').hidden&&$('cb'))openChat(id)},900)};
 }
 function unmatch(id,silent){
-  const p=byId(id);S.matches=S.matches.filter(x=>x!==id);delete S.chats[id];if(S.married===id)S.married=null;save();
+  const p=byId(id);S.matches=S.matches.filter(x=>x!==id);delete S.chats[id];save();
   if(!silent){renderMatches();toast(`${p.name} has left the party.`)}
   else toast(`${p.name} has left the party.`);
 }
-function wedding(p){
-  S.married=p.id;(S.chats[p.id]=S.chats[p.id]||[]).push({who:'sys',t:`${S.me.name} and ${p.name} were married at the Amoria Chapel.`});save();
-  showModal(`<div class="invite wedding"><div class="bar px">Amoria Chapel</div><div class="duo">${myImg('')}${img([npcURL(9201002)],'','', 'High Priest John')}${charImg(p.look,'',p.color)}</div><div>${itemImg(1112001,'Ring')}</div><h3>${esc(S.me.name)} and ${esc(p.name)} are now married!</h3><p class="muted" style="margin:0 14px 14px">High Priest John pronounces you party leader and partner. Endgame reached.</p><button class="btn" id="wok">To the honeymoon (Kerning City)</button></div>`,'wedding');
-  $('wok').onclick=()=>{closeModal();renderMatches()};
-}
-
 /* ---------- me + ClassicRank ---------- */
 // The player profile only ever comes from ClassicRank and can't be edited by hand.
 const WORLD={windia:'Windia',zenith:'Zenith'};
 const fromCR=(d,world)=>({name:d.name,lvl:d.level??null,job:d.job||d.family||'Unknown',tier:d.job_tier_label||'',fame:d.fame??null,rank:d.overall_rank??null,world:d.world||world,photo:d.photo||'',url:d.profile_url||'https://classicrank.com'});
 const summary=m=>`<b style="font-size:20px">${esc(m.name)}</b><div class="muted">Lv. ${esc(m.lvl??'?')} ${esc(m.job)}${m.tier?' ('+esc(m.tier)+')':''}<br>${esc(WORLD[m.world]||m.world)} · Fame ${esc(m.fame??'?')} · #${esc(m.rank??'?')} in world</div><div style="font-size:13px;margin-top:4px"><a href="${esc(m.url)}" target="_blank" rel="noopener">View on ClassicRank</a></div>`;
 let pending=null;
-const STEPS=['Location','Playtime','Looking for','Interests','Prompts','Showcase items','Preferences'];
+const STEPS=['Location','Playtime','Looking for','Interests','Prompts','Preferences'];
 let step=null,editing=false,draft=null;
-const newProf=()=>({loc:'',play:'',intent:'',interests:[],prompts:[['',''],['',''],['','']],items:[],prefs:{min:1,max:200,world:'any',fam:[...FAMILIES]}});
+const newProf=()=>({loc:'',play:'',intent:'',interests:[],prompts:[['',''],['',''],['','']],prefs:{min:1,max:200,world:'any',fam:[...FAMILIES]}});
 function renderMe(){
   $('setupPanel').hidden=!!S.me;$('wizard').hidden=!S.me||step===null;$('profileView').hidden=!S.me||step!==null;
   if(!S.me){$('found').hidden=!pending;if(pending){$('foundPic').innerHTML=photoImg(pending,'');$('foundSummary').innerHTML=summary(pending)}return}
@@ -479,12 +452,12 @@ function renderMe(){
   $('mePreview').innerHTML=cardHTML(meCard(),false,myImg('char'));
 }
 function meCard(){
-  const m=S.me;return{name:m.name,lvl:m.lvl,job:m.job,world:m.world,loc:m.loc,play:m.play,intent:m.intent,interests:m.interests,prompts:m.prompts,items:m.items.map(id=>SHOWCASE.find(x=>x[0]===id)).filter(Boolean)};
+  const m=S.me;return{name:m.name,lvl:m.lvl,job:m.job,world:m.world,loc:m.loc,play:m.play,intent:m.intent,interests:m.interests,prompts:m.prompts};
 }
-function openStep(i){editing=!!S.me.done;step=i;draft=JSON.parse(JSON.stringify({loc:S.me.loc,play:S.me.play,intent:S.me.intent,interests:S.me.interests,prompts:S.me.prompts,items:S.me.items,prefs:S.me.prefs}));renderMe();window.scrollTo(0,0)}
+function openStep(i){editing=!!S.me.done;step=i;draft=JSON.parse(JSON.stringify({loc:S.me.loc,play:S.me.play,intent:S.me.intent,interests:S.me.interests,prompts:S.me.prompts,prefs:S.me.prefs}));renderMe();window.scrollTo(0,0)}
 function stepOK(){
   const d=draft;
-  return [true,!!d.play,!!d.intent,d.interests.length>0,d.prompts.every(([q,a])=>q&&a.trim()),d.items.length>0,d.prefs.min<=d.prefs.max&&d.prefs.fam.length>0][step];
+  return [true,!!d.play,!!d.intent,d.interests.length>0,d.prompts.every(([q,a])=>q&&a.trim()),d.prefs.min<=d.prefs.max&&d.prefs.fam.length>0][step];
 }
 function renderStep(){
   const d=draft,w=$('wizard');let body='';
@@ -494,19 +467,17 @@ function renderStep(){
   if(step===2)body=`<h3>What are you looking for?</h3>${opts(INTENTS,d.intent,'intent')}`;
   if(step===3)body=`<h3>Pick up to 5 interests</h3><p class="muted" style="font-size:14px;margin:0 0 10px">${d.interests.length}/5 picked</p><div class="chips">${INTERESTS.map(t=>{const on=d.interests.includes(t);return `<button type="button" class="chip ${on?'on':''}" data-int="${esc(t)}" ${!on&&d.interests.length>=5?'disabled':''}>${esc(t)}</button>`}).join('')}</div>`;
   if(step===4)body=`<h3>Answer 3 prompts</h3>${d.prompts.map(([q,a],i)=>`<label for="pq${i}">Prompt ${i+1}</label><select id="pq${i}" data-pq="${i}"><option value="">Choose a prompt</option>${PROMPTS.map(o=>`<option ${o===q?'selected':''} ${o!==q&&d.prompts.some(x=>x[0]===o)?'disabled':''}>${esc(o)}</option>`).join('')}</select><textarea id="pa${i}" data-pa="${i}" maxlength="150" placeholder="Your answer" style="margin-top:6px">${esc(a)}</textarea><div class="count" id="pc${i}">${a.length}/150</div>`).join('')}`;
-  if(step===5)body=`<h3>Show off up to 3 items</h3><p class="muted" style="font-size:14px;margin:0">${d.items.length}/3 picked</p><div class="pick">${SHOWCASE.map(([id,n])=>{const on=d.items.includes(id);return `<button type="button" class="${on?'on':''}" data-item="${id}" ${!on&&d.items.length>=3?'disabled':''}><div class="ic">${itemImg(id,n)}</div>${esc(n)}</button>`}).join('')}</div>`;
-  if(step===6)body=`<h3>Who do you want to see?</h3><div class="grid2"><div><label for="pmin">Min level</label><input id="pmin" type="number" min="1" max="200" value="${d.prefs.min}"></div><div><label for="pmax">Max level</label><input id="pmax" type="number" min="1" max="200" value="${d.prefs.max}"></div></div><label for="pworld">World</label><select id="pworld">${[['any','Any world'],['windia','Windia'],['zenith','Zenith']].map(([v,n])=>`<option value="${v}" ${v===d.prefs.world?'selected':''}>${n}</option>`).join('')}</select><label>Jobs</label>${FAMILIES.map(f=>`<label class="check"><input type="checkbox" data-fam="${f}" ${d.prefs.fam.includes(f)?'checked':''}>${f}</label>`).join('')}`;
+  if(step===5)body=`<h3>Who do you want to see?</h3><div class="grid2"><div><label for="pmin">Min level</label><input id="pmin" type="number" min="1" max="200" value="${d.prefs.min}"></div><div><label for="pmax">Max level</label><input id="pmax" type="number" min="1" max="200" value="${d.prefs.max}"></div></div><label for="pworld">World</label><select id="pworld">${[['any','Any world'],['windia','Windia'],['zenith','Zenith']].map(([v,n])=>`<option value="${v}" ${v===d.prefs.world?'selected':''}>${n}</option>`).join('')}</select><label>Jobs</label>${FAMILIES.map(f=>`<label class="check"><input type="checkbox" data-fam="${f}" ${d.prefs.fam.includes(f)?'checked':''}>${f}</label>`).join('')}`;
   const last=editing||step===STEPS.length-1;
   w.innerHTML=`${editing?'':`<div class="muted" style="font-size:13px;font-weight:700">Step ${step+1} of ${STEPS.length}: ${STEPS[step]}</div><div class="progress"><i style="width:${(step+1)/STEPS.length*100}%"></i></div>`}${body}
   <div class="row" style="margin-top:16px"><button class="btn" id="stepNext" ${stepOK()?'':'disabled'}>${last?(editing?'Save':'Finish'):'Next'}</button>${editing?'<button class="btn alt" id="stepCancel">Cancel</button>':step>0?'<button class="btn alt" id="stepBack">Back</button>':''}</div>`;
   const refresh=()=>{$('stepNext').disabled=!stepOK()};
   w.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{d[b.dataset.set]=b.dataset.val;renderStep()});
   w.querySelectorAll('[data-int]').forEach(b=>b.onclick=()=>{const t=b.dataset.int;d.interests=d.interests.includes(t)?d.interests.filter(x=>x!==t):[...d.interests,t];renderStep()});
-  w.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>{const id=+b.dataset.item;d.items=d.items.includes(id)?d.items.filter(x=>x!==id):[...d.items,id];renderStep()});
   w.querySelectorAll('[data-pq]').forEach(el=>el.onchange=()=>{d.prompts[+el.dataset.pq][0]=el.value;renderStep()});
   w.querySelectorAll('[data-pa]').forEach(el=>el.oninput=()=>{const i=+el.dataset.pa;d.prompts[i][1]=el.value;$('pc'+i).textContent=el.value.length+'/150';refresh()});
   if(step===0)$('loc').oninput=e=>{d.loc=e.target.value};
-  if(step===6){
+  if(step===5){
     $('pmin').oninput=e=>{d.prefs.min=Math.max(1,+e.target.value||1);refresh()};
     $('pmax').oninput=e=>{d.prefs.max=Math.min(200,+e.target.value||200);refresh()};
     $('pworld').onchange=e=>{d.prefs.world=e.target.value};
