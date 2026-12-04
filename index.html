@@ -147,37 +147,25 @@ footer a{color:inherit}
   <section class="view" id="v-matches" hidden><div id="matchesWrap"></div></section>
   <section class="view" id="v-me" hidden>
     <h2>My character</h2>
-    <div class="panel">
-      <h3>Find me on ClassicRank</h3>
-      <div class="muted" style="font-size:14px">Type your IGN to pull your level, job, fame and photo from <a href="https://classicrank.com" target="_blank" rel="noopener">ClassicRank</a>.</div>
+    <div class="panel" id="setupPanel">
+      <h3>Find yourself on ClassicRank</h3>
+      <div class="muted" style="font-size:14px">Your profile comes straight from <a href="https://classicrank.com" target="_blank" rel="noopener">ClassicRank</a>: name, level, job, fame, rank and photo. Once you lock it in, it can't be edited.</div>
       <form id="crForm" class="grid2" autocomplete="off">
         <div><label for="ign">IGN</label><input id="ign" maxlength="12" placeholder="e.g. Kazumi"></div>
         <div><label for="world">World</label><select id="world"><option value="windia">Windia</option><option value="zenith">Zenith</option></select></div>
         <div style="grid-column:1/-1;margin-top:12px"><button class="btn" id="crBtn" type="submit">Look me up</button></div>
       </form>
       <div class="status" id="crStatus" aria-live="polite"></div>
-    </div>
-    <div class="panel">
-      <h3>Your profile</h3>
-      <div class="preview"><div class="pic" id="mePic"></div><div id="meSummary"></div></div>
-      <div class="grid2">
-        <div><label for="meName">Name</label><input id="meName" maxlength="12"></div>
-        <div><label for="meLevel">Level</label><input id="meLevel" type="number" min="1" max="200"></div>
-        <div><label for="meJob">Class</label><input id="meJob"></div>
-        <div><label for="meTown">Home town</label><select id="meTown"></select></div>
-        <div style="grid-column:1/-1"><label for="meGuild">Guild (ClassicRank doesn't share guilds, so type yours)</label><input id="meGuild"></div>
+      <div id="found" hidden>
+        <div class="preview"><div class="pic" id="foundPic"></div><div id="foundSummary"></div></div>
+        <div class="row" style="margin-top:14px"><button class="btn" id="lockBtn" type="button">This is me, lock it in</button><button class="btn alt" id="notMe" type="button">Not me</button></div>
       </div>
-      <details style="margin-top:12px"><summary style="font-weight:700;cursor:pointer">No ClassicRank photo? Dress up instead</summary>
-        <div class="grid2">
-          <div><label for="dSkin">Skin</label><select id="dSkin"></select></div>
-          <div><label for="dHair">Hair</label><select id="dHair"></select></div>
-          <div><label for="dFace">Face</label><select id="dFace"></select></div>
-          <div><label for="dTop">Top</label><select id="dTop"></select></div>
-          <div><label for="dBottom">Bottom</label><select id="dBottom"></select></div>
-          <div><label for="dWeapon">Weapon</label><select id="dWeapon"></select></div>
-        </div>
-      </details>
-      <div class="row" style="margin-top:14px"><button class="btn" id="saveMe" type="button">Save</button><button class="btn alt" id="resetAll" type="button">Reset everything</button></div>
+    </div>
+    <div class="panel" id="profilePanel" hidden>
+      <h3>Your player profile <span class="muted" style="font-size:13px;font-weight:600">· locked</span></h3>
+      <div class="preview"><div class="pic" id="mePic"></div><div id="meSummary"></div></div>
+      <div class="status" id="refreshStatus" aria-live="polite"></div>
+      <div class="row" style="margin-top:10px"><button class="btn alt" id="refreshMe" type="button">Refresh stats from ClassicRank</button><button class="btn alt" id="resetAll" type="button">Delete profile and start over</button></div>
     </div>
   </section>
 </main>
@@ -243,13 +231,6 @@ const itemImg=(id,name)=>img([iconURL(id)],'', '',name);
 const charImg=(look,cls,color)=>img(charURLs(look),stand(look,color),cls,'');
 
 /* ---------- data ---------- */
-const TOWNS=['Henesys','Ellinia','Perion','Kerning City','Lith Harbor','Sleepywood','Nautilus','Orbis','El Nath','Ludibrium','Amoria'];
-const SKINS=[[2000,'Light'],[2001,'Tanned'],[2002,'Dark'],[2003,'Pale']];
-const HAIRS=[[30030,'Buzz'],[30000,'Toben'],[30020,'Rebel'],[31000,'Sammy'],[31040,'Bob'],[31050,'Pigtails'],[30120,'Antagonist']];
-const FACES=[[20000,'Motivated'],[20001,'Perplexed'],[20002,'Leisure'],[21000,'Motivated (F)'],[21001,'Perplexed (F)']];
-const TOPS=[[1040002,'White Undershirt'],[1041002,'White Tubetop'],[1040006,'Undershirt'],[1041006,'Yellow T-Shirt']];
-const BOTTOMS=[[1060002,'Blue Jean Shorts'],[1061002,'Red Miniskirt'],[1060006,'Brown Cotton Shorts']];
-const WEAPONS=[[1302000,'Sword'],[1382000,'Wooden Staff'],[1452002,'War Bow'],[1472000,'Garnier'],[1332000,'Dagger'],[1482000,'Steel Knuckler']];
 
 const P=(o)=>o;
 const PROFILES=[
@@ -304,14 +285,16 @@ const REPLIES=['can u carry me through LPQ','lol same','brb mom says dinner','wa
 /* ---------- state ---------- */
 const KEY='hingestory.v1';
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
-const DEF={seen:[],matches:[],chats:{},married:null,ticketDay:'',tickets:1,me:{name:'Mapler',lvl:30,job:'Beginner',town:'Henesys',guild:'',photo:'',dress:{skin:2000,hair:30030,face:20000,top:1040002,bottom:1060002,weapon:1302000},cr:null},likesYou:['lilyleaf','orbisangel'],crCache:{}};
+const DEF={seen:[],matches:[],chats:{},married:null,ticketDay:'',tickets:1,me:null,likesYou:['lilyleaf','orbisangel'],crCache:{}};
 let S;
 try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=structuredClone(DEF)}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 if(S.ticketDay!==today()){S.ticketDay=today();S.tickets=1;save()}
 const byId=id=>PROFILES.find(p=>p.id===id);
-const myLook=()=>{const d=S.me.dress;return{skin:+d.skin,hair:+d.hair,face:+d.face,gear:[+d.top,+d.bottom,1072001,+d.weapon]}};
-const myImg=cls=>S.me.photo?img([S.me.photo],stand(),cls,S.me.name):charImg(myLook(),cls,'#f2862a');
+// Saves from the old editable profile (no ClassicRank link) are dropped.
+if(S.me&&!S.me.world){S.me=null;save()}
+const photoImg=(m,cls)=>m.photo?img([m.photo],stand(),cls,m.name):img([],stand(),cls,m.name);
+const myImg=cls=>S.me?photoImg(S.me,cls):img([],stand(),cls,'');
 
 function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2400)}
 
@@ -321,6 +304,7 @@ function next(){
   return PROFILES.find(p=>!S.seen.includes(p.id));
 }
 function renderDeck(){
+  if(!S.me){cur=null;$('passBtn').hidden=true;needProfile($('deck'));return}
   cur=next();
   $('passBtn').hidden=!cur||$('v-discover').hidden;
   if(!cur){
@@ -395,6 +379,7 @@ function partyInvite(p){
 
 /* ---------- likes you ---------- */
 function renderLikes(){
+  if(!S.me){$('likesDot').hidden=true;needProfile($('likesList'));return}
   const l=S.likesYou.map(byId).filter(p=>p&&!S.matches.includes(p.id));
   $('likesDot').hidden=!l.length;$('likesDot').textContent=l.length;
   $('likesList').innerHTML=l.length?l.map(p=>`<button class="li" data-p="${p.id}"><span class="av">${charImg(p.look,'',p.color)}</span><span><b>${esc(p.name)}</b><small>${p.id==='orbisangel'?'Sent you a Gachapon Ticket':'Liked your profile'} · Lv. ${p.lvl} ${esc(p.job)}</small></span><span class="go">›</span></button>`).join('')
@@ -408,6 +393,7 @@ function renderLikes(){
 
 /* ---------- matches + chat ---------- */
 function renderMatches(){
+  if(!S.me){needProfile($('matchesWrap'));return}
   const m=S.matches.map(byId).filter(Boolean);
   let top='';
   if(S.married){const p=byId(S.married);if(p)top=`<div class="panel" style="background:#ffe3ef"><b>💍 Married to ${esc(p.name)}</b><div class="muted" style="font-size:14px">Wedding held at the Amoria Chapel. Endgame reached.</div></div>`}
@@ -441,57 +427,52 @@ function wedding(p){
 }
 
 /* ---------- me + ClassicRank ---------- */
-function fillSelect(id,opts,val){$(id).innerHTML=opts.map(([v,n])=>`<option value="${v}" ${+v===+val?'selected':''}>${esc(n)}</option>`).join('')}
+// The player profile only ever comes from ClassicRank and can't be edited by hand.
+const WORLD={windia:'Windia',zenith:'Zenith'};
+const fromCR=(d,world)=>({name:d.name,lvl:d.level??null,job:d.job||d.family||'Unknown',tier:d.job_tier_label||'',fame:d.fame??null,rank:d.overall_rank??null,world:d.world||world,photo:d.photo||'',url:d.profile_url||'https://classicrank.com'});
+const summary=m=>`<b style="font-size:20px">${esc(m.name)}</b><div class="muted">Lv. ${esc(m.lvl??'?')} ${esc(m.job)}${m.tier?' ('+esc(m.tier)+')':''}<br>${esc(WORLD[m.world]||m.world)} · Fame ${esc(m.fame??'?')} · #${esc(m.rank??'?')} in world</div><div style="font-size:13px;margin-top:4px"><a href="${esc(m.url)}" target="_blank" rel="noopener">View on ClassicRank</a></div>`;
+let pending=null;
 function renderMe(){
-  const m=S.me;
-  $('meName').value=m.name;$('meLevel').value=m.lvl;$('meJob').value=m.job;$('meGuild').value=m.guild;
-  $('meTown').innerHTML=TOWNS.map(t=>`<option ${t===m.town?'selected':''}>${t}</option>`).join('');
-  fillSelect('dSkin',SKINS,m.dress.skin);fillSelect('dHair',HAIRS,m.dress.hair);fillSelect('dFace',FACES,m.dress.face);
-  fillSelect('dTop',TOPS,m.dress.top);fillSelect('dBottom',BOTTOMS,m.dress.bottom);fillSelect('dWeapon',WEAPONS,m.dress.weapon);
-  drawMe();
+  $('setupPanel').hidden=!!S.me;$('profilePanel').hidden=!S.me;
+  if(S.me){$('mePic').innerHTML=myImg('');$('meSummary').innerHTML=summary(S.me)}
+  else{$('found').hidden=!pending;if(pending){$('foundPic').innerHTML=photoImg(pending,'');$('foundSummary').innerHTML=summary(pending)}}
 }
-function drawMe(){
-  $('mePic').innerHTML=myImg('');
-  const cr=S.me.cr;
-  $('meSummary').innerHTML=`<b style="font-size:20px">${esc(S.me.name)}</b><div class="muted">Lv. ${esc(S.me.lvl)} ${esc(S.me.job)}<br>${esc(S.me.town)}${S.me.guild?' · '+esc(S.me.guild):''}</div>${cr?`<div style="font-size:13px;margin-top:4px">Fame ${esc(cr.fame??'?')} · #${esc(cr.overall_rank??'?')} in ${esc(cr.world)} · <a href="${esc(cr.profile_url||'https://classicrank.com')}" target="_blank" rel="noopener">ClassicRank</a></div>`:''}`;
+// Public (no key) ClassicRank: 30 requests/min per IP. We cache by name+world and allow one lookup every 3 s.
+let lastCR=0;
+async function lookup(ign,world,st){
+  st.className='status';
+  const key=(world+':'+ign).toLowerCase();
+  const c=S.crCache[key];if(c&&Date.now()-c.at<60e3)return c.data;
+  const wait=3000-(Date.now()-lastCR);if(wait>0){st.textContent=`Easy there, try again in ${Math.ceil(wait/1000)}s.`;return null}
+  lastCR=Date.now();st.textContent='Searching ClassicRank...';
+  try{
+    const r=await fetch(`${CR}/characters/${encodeURIComponent(ign)}?world=${world}&fields=name,level,job,job_tier_label,family,fame,overall_rank,photo,profile_url,world`);
+    if(r.status===404){st.className='status err';st.textContent=`No character named ${ign} on ${WORLD[world]}. Check the spelling or try the other world.`;return null}
+    if(r.status===429||r.status===503){st.className='status err';st.textContent=`ClassicRank is busy. Try again in ${r.headers.get('Retry-After')||30}s.`;return null}
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const data=(await r.json()).data;S.crCache[key]={at:Date.now(),data};save();st.textContent='';return data;
+  }catch(err){st.className='status err';st.textContent=`Couldn't reach ClassicRank (${err.message||err}). Try again in a moment.`;return null}
 }
-['dSkin','dHair','dFace','dTop','dBottom','dWeapon'].forEach(id=>$(id).onchange=()=>{
-  const k={dSkin:'skin',dHair:'hair',dFace:'face',dTop:'top',dBottom:'bottom',dWeapon:'weapon'}[id];
-  S.me.dress[k]=+$(id).value;S.me.photo='';save();drawMe();
-});
-$('saveMe').onclick=()=>{
-  S.me.name=$('meName').value.trim()||'Mapler';S.me.lvl=Math.max(1,Math.min(200,+$('meLevel').value||1));
-  S.me.job=$('meJob').value.trim()||'Beginner';S.me.town=$('meTown').value;S.me.guild=$('meGuild').value.trim();save();drawMe();toast('Profile saved');
+$('crForm').onsubmit=async e=>{
+  e.preventDefault();
+  const ign=$('ign').value.trim(),world=$('world').value,st=$('crStatus');
+  if(!/^[A-Za-z0-9]{2,12}$/.test(ign)){st.className='status err';st.textContent='IGNs are 2 to 12 letters and numbers.';return}
+  $('crBtn').disabled=true;const d=await lookup(ign,world,st);$('crBtn').disabled=false;
+  pending=d?fromCR(d,world):null;renderMe();
+};
+$('notMe').onclick=()=>{pending=null;$('ign').value='';renderMe();$('ign').focus()};
+$('lockBtn').onclick=()=>{if(!pending)return;S.me=pending;pending=null;save();renderMe();toast(`Welcome to HingeStory, ${S.me.name}!`)};
+$('refreshMe').onclick=async()=>{
+  const st=$('refreshStatus'),btn=$('refreshMe');btn.disabled=true;
+  const d=await lookup(S.me.name,S.me.world,st);btn.disabled=false;
+  if(d){S.me=fromCR(d,S.me.world);save();renderMe();st.textContent='Stats updated.'}
 };
 $('resetAll').onclick=()=>{
   const b=$('resetAll');
-  if(b.dataset.armed){S=structuredClone(DEF);save();renderMe();renderDeck();renderLikes();updateTix();b.textContent='Reset everything';delete b.dataset.armed;toast('Fresh start, new character');return}
-  b.dataset.armed=1;b.textContent='Tap again to confirm';setTimeout(()=>{delete b.dataset.armed;b.textContent='Reset everything'},3000);
+  if(b.dataset.armed){S=structuredClone(DEF);pending=null;save();renderMe();renderLikes();updateTix();b.textContent='Delete profile and start over';delete b.dataset.armed;toast('Profile deleted');return}
+  b.dataset.armed=1;b.textContent='Tap again: this deletes your matches too';setTimeout(()=>{delete b.dataset.armed;b.textContent='Delete profile and start over'},4000);
 };
-// Public (no key) ClassicRank: 30 requests/min per IP. We cache by name+world and allow one lookup every 3 s.
-let lastCR=0;
-$('crForm').onsubmit=async e=>{
-  e.preventDefault();
-  const ign=$('ign').value.trim(),world=$('world').value,st=$('crStatus');st.className='status';
-  if(!/^[A-Za-z0-9]{2,12}$/.test(ign)){st.className='status err';st.textContent='IGNs are 2 to 12 letters and numbers.';return}
-  const key=(world+':'+ign).toLowerCase();
-  let data=S.crCache[key]&&Date.now()-S.crCache[key].at<10*60e3?S.crCache[key].data:null;
-  if(!data){
-    const wait=3000-(Date.now()-lastCR);if(wait>0){st.textContent=`Easy there, try again in ${Math.ceil(wait/1000)}s.`;return}
-    lastCR=Date.now();st.textContent='Searching ClassicRank...';$('crBtn').disabled=true;
-    try{
-      const r=await fetch(`${CR}/characters/${encodeURIComponent(ign)}?world=${world}&fields=name,level,job,job_tier_label,family,fame,overall_rank,photo,profile_url,world`);
-      if(r.status===404){st.className='status err';st.textContent=`No character named ${ign} on ${world==='windia'?'Windia':'Zenith'}. Try the other world, or dress up below.`;return}
-      if(r.status===429||r.status===503){st.className='status err';st.textContent=`ClassicRank is busy. Try again in ${r.headers.get('Retry-After')||30}s, or dress up below.`;return}
-      if(!r.ok)throw new Error('HTTP '+r.status);
-      data=(await r.json()).data;S.crCache[key]={at:Date.now(),data};
-    }catch(err){st.className='status err';st.textContent=`Couldn't reach ClassicRank (${err.message||err}; page opened from ${location.protocol}//${location.host||'a file'}). You can still dress up your character below.`;return}
-    finally{$('crBtn').disabled=false}
-  }
-  S.me.name=data.name||ign;S.me.lvl=data.level??S.me.lvl;S.me.job=data.job||data.family||S.me.job;
-  S.me.photo=data.photo||'';S.me.cr={fame:data.fame,overall_rank:data.overall_rank,world:data.world||world,profile_url:data.profile_url};
-  save();renderMe();st.textContent=`Found ${S.me.name}${data.photo?'':' (no photo on ClassicRank yet, so we dressed you up)'}.`;
-};
+const needProfile=el=>{el.innerHTML=`<div class="empty"><h2>Set up your player profile first</h2><p class="muted">Look yourself up on ClassicRank so other Maplers know who you are.</p><button class="btn" data-goto-me>Find my character</button></div>`;el.querySelector('[data-goto-me]').onclick=()=>go('me')};
 
 /* ---------- nav ---------- */
 function updateTix(){$('tixCount').textContent=S.tickets}
