@@ -5,7 +5,7 @@ A joke dating app for MapleStory Classic. Fan parody, not affiliated with Hinge 
 Everything is in `index.html`, hosted on GitHub Pages. Players sign in with Google; profiles, likes, matches and chat live in Firebase (project `hingestory-b77c4`, free Spark plan).
 
 ## Firebase setup
-- Authentication: Google sign-in on; `sammicodespuds.github.io` in Authorized domains.
+- Authentication: Google sign-in on; `lepotatoe.github.io` in Authorized domains.
 - Firestore: paste `firestore.rules` into Firestore Database > Rules and Publish whenever it changes.
 - Reports from players land in the `reports` collection (visible only in the Firebase console).
 

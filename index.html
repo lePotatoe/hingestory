@@ -15,6 +15,7 @@
   --chat:#2a3550;--chat-ink:#f4f0e6;
 }
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 button{font:inherit;cursor:pointer}
@@ -83,10 +84,10 @@ h2{font-size:28px;line-height:1.1;margin:8px 0 14px;letter-spacing:-.01em}
 .pick img{image-rendering:pixelated;max-height:36px}
 .edits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 .edits button{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;font-weight:700;font-size:14px;text-align:left}
-.check{display:flex;align-items:center;gap:8px;font-weight:600;margin-top:8px}
-.check input{width:auto}
-.party .slots{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.party span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.panel .check{display:flex;align-items:center;gap:10px;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.panel .check input{width:20px;height:20px;margin:0;padding:0;flex:none;accent-color:var(--ink)}
+.panel .check:has(input:checked){border-color:var(--ink)}
 .pass{position:fixed;left:max(16px,calc(50% - 244px));bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:15;width:60px;height:60px;border-radius:50%;border:0;background:#fff;box-shadow:0 3px 12px rgba(0,0,0,.25);font-size:24px;color:var(--ink)}
 .empty{text-align:center;padding:60px 10px}
 .empty img{image-rendering:pixelated}
@@ -127,7 +128,7 @@ h2{font-size:28px;line-height:1.1;margin:8px 0 14px;letter-spacing:-.01em}
 .chatbox .ln{margin:4px 0}
 .chatbox .me{color:#ffd27a}
 .chatbox .sys{color:#ffe66b;font-style:italic}
-.chatbox .party-ln{color:#8fe0ff}
+.chatbox .whisper-ln{color:#8fe0ff}
 .compose{display:flex;gap:8px;margin-top:10px}
 .compose input{flex:1;padding:12px 14px;border:1px solid var(--line);border-radius:999px;background:#fff}
 .chathead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}
@@ -190,15 +191,18 @@ footer a{color:inherit}
     </div>
     <div class="panel" id="wizard" hidden></div>
     <div id="profileView" hidden>
-      <div class="panel">
-        <h3>Your profile</h3>
-        <div class="muted" style="font-size:14px">Name, level, job and photo come from ClassicRank and are locked. Everything else you can edit.</div>
-        <div class="edits" id="edits"></div>
+      <div class="row" style="margin-bottom:14px"><button class="btn" id="editProfileBtn" type="button">Edit profile</button></div>
+      <div class="panel" id="editMenu" hidden>
+        <h3>Edit profile</h3>
+        <div class="muted" style="font-size:14px">Name, level, job and photo come from ClassicRank and can't be edited.</div>
+        <div class="opts" id="edits"></div>
+        <div class="row" style="margin-top:14px"><button class="btn" id="editDone" type="button">Done</button></div>
+      </div>
+      <div id="mePreview"></div>
+      <details class="panel" style="margin-top:6px"><summary style="font-weight:800;cursor:pointer">Account</summary>
         <div class="status" id="refreshStatus" aria-live="polite"></div>
         <div class="row" style="margin-top:10px"><button class="btn alt" id="refreshMe" type="button">Refresh stats from ClassicRank</button><button class="btn alt" id="signOutBtn" type="button">Sign out</button><button class="btn alt" id="resetAll" type="button">Delete my profile</button></div>
-      </div>
-      <h2 style="font-size:20px">How others see you</h2>
-      <div id="mePreview"></div>
+      </details>
     </div>
   </section>
 </main>
@@ -208,7 +212,7 @@ footer a{color:inherit}
 <nav>
   <button data-v="discover" class="on"><b>🍁</b>Discover</button>
   <button data-v="likes"><b>♥</b>Likes you <span class="dot" id="likesDot" hidden></span></button>
-  <button data-v="matches"><b>⚔</b>Party</button>
+  <button data-v="matches"><b>✉</b>Buddies</button>
   <button data-v="me"><b>☺</b>Me</button>
 </nav>
 
@@ -278,7 +282,11 @@ const PLAYTIMES=['Morning grinder','After work','Night owl','Weekend warrior','A
 const INTENTS=['Life partner','Long-term relationship','Long-term, open to short','Short-term, open to long','Short-term fun','Just vibing','Figuring out my goals'];
 const INTERESTS=['Bossing','Party Quests','Jump Quests','Grinding','Questing','Free Market flipping','NX fashion','Scroll gambling','Leeching','Smega spamming','Omok','Pet care','Rare drop hunting','AFK in Henesys'];
 const PROMPTS=['Green flag','Dealbreaker','My most irrational fear','I\'ll fall for you if','Typical Sunday','My love language','Biggest scroll I\'ve ever passed','My Free Market shop sells','The mob I\'d take on a first date','I\'m convinced that','A shower thought','Together we could','My simple pleasures','I go crazy for','Fun fact','Never have I ever','Unusual skills','The way to win me over','My greatest strength','I want someone who'];
-const FAMILIES=['Beginner','Warrior','Magician','Bowman','Thief','Pirate'];
+const FAMILIES=['Beginner','Warrior','Magician','Bowman','Thief'];
+const FAMILY_LABEL={Magician:'Mage'};
+// 2nd jobs count under their 1st job. ClassicRank sends the family; this covers profiles where it's missing.
+const JOB_FAMILY={Swordman:'Warrior',Warrior:'Warrior',Fighter:'Warrior',Page:'Warrior',Spearman:'Warrior',Magician:'Magician',Mage:'Magician','Wizard (Fire, Poison)':'Magician','Wizard (Ice, Lightning)':'Magician','Fire/Poison Wizard':'Magician','Ice/Lightning Wizard':'Magician',Cleric:'Magician',Archer:'Bowman',Bowman:'Bowman',Hunter:'Bowman',Crossbowman:'Bowman',Rogue:'Thief',Thief:'Thief',Assassin:'Thief',Bandit:'Thief'};
+const familyOf=p=>p.family||JOB_FAMILY[p.job]||'Beginner';
 const WORLD={windia:'Windia',zenith:'Zenith'};
 
 /* ---------- local, per-device state (passes, tickets, lookup cache) ---------- */
@@ -327,7 +335,7 @@ async function saveMe(){
 let cur=null,focusUid=null;
 function fits(p){
   const f=me&&me.prefs;if(!f)return true;
-  return (p.lvl??0)>=f.min&&(p.lvl??0)<=f.max&&(f.world==='any'||p.world===f.world)&&f.fam.includes(p.family||'Beginner');
+  return (p.lvl??0)>=f.min&&(p.lvl??0)<=f.max&&(f.world==='any'||p.world===f.world)&&f.fam.includes(familyOf(p));
 }
 const matchedWith=u=>matches.has(matchId(uid(),u));
 const available=p=>!myLikes.has(p.uid)&&!matchedWith(p.uid)&&!hiddenList().includes(p.uid);
@@ -417,7 +425,7 @@ $('passBtn').onclick=()=>{if(!cur)return;seenList().push(cur.uid);saveL();swipe(
 function showModal(html){$('modalBody').innerHTML=html;$('modal').hidden=false}
 const closeModal=()=>{$('modal').hidden=true};
 function partyInvite(p,id){
-  showModal(`<div class="invite"><div class="bar px">Party Invitation</div><div class="duo">${photoImg(me,'')}${photoImg(p,'')}</div><h3>${esc(p.name)} has invited you to a party!</h3><div class="row" style="justify-content:center"><button class="btn" id="acc">Accept</button><button class="btn alt" id="dec">Decline</button></div></div>`);
+  showModal(`<div class="invite"><div class="bar px">Buddy Request</div><div class="duo">${photoImg(me,'')}${photoImg(p,'')}</div><h3>${esc(p.name)} wants to add you to their Buddy List!</h3><div class="row" style="justify-content:center"><button class="btn" id="acc">Accept</button><button class="btn alt" id="dec">Decline</button></div></div>`);
   $('acc').onclick=()=>{closeModal();go('matches');openChat(id)};
   $('dec').onclick=()=>{closeModal();unmatch(id)};
 }
@@ -450,22 +458,22 @@ async function renderMatches(){
   const ms=[...matches.values()];
   const rows=await Promise.all(ms.map(async m=>[m,await partnerOf(m)]));
   if(openMatch||$('v-matches').hidden)return;
-  $('matchesWrap').innerHTML=`<h2>Your party</h2><div class="list">${rows.length?rows.map(([m,p])=>`<button class="li" data-c="${esc(m.id)}"><span class="av">${photoImg(p,'')}</span><span><b>${esc(p.name)}</b><small>Lv. ${esc(p.lvl??'?')} ${esc(p.job||'')} · Tap to chat</small></span><span class="go">›</span></button>`).join(''):'<div class="empty"><p class="muted">No party members yet. Like someone on Discover.</p></div>'}</div>`;
+  $('matchesWrap').innerHTML=`<h2>Buddy List</h2><div class="list">${rows.length?rows.map(([m,p])=>`<button class="li" data-c="${esc(m.id)}"><span class="av">${photoImg(p,'')}</span><span><b>${esc(p.name)}</b><small>Lv. ${esc(p.lvl??'?')} ${esc(p.job||'')} · Tap to whisper</small></span><span class="go">›</span></button>`).join(''):'<div class="empty"><p class="muted">No buddies yet. Like someone on Discover.</p></div>'}</div>`;
   $('matchesWrap').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>openChat(b.dataset.c));
 }
 function closeChat(){if(chatUnsub){chatUnsub();chatUnsub=null}openMatch=null}
 async function openChat(id){
-  const m=matches.get(id);if(!m){toast('That party has ended.');return}
+  const m=matches.get(id);if(!m){toast(`You're no longer buddies.`);return}
   closeChat();openMatch=id;
   const p=await partnerOf(m);
-  $('matchesWrap').innerHTML=`<div class="chathead"><button class="back" id="back" aria-label="Back">‹</button><span class="li" style="padding:0;background:none"><span class="av" style="width:44px;height:44px">${photoImg(p,'')}</span><b>${esc(p.name)}</b></span><div class="acts"><button class="btn alt" id="unm">Unmatch</button><button class="btn alt" id="rep">Report</button></div></div>
-  <div class="chatbox" id="cb"><div class="ln sys">You are now in a party with ${esc(p.name)}.</div></div>
-  <form class="compose" id="cf"><input id="ct" maxlength="300" placeholder="Party chat..." autocomplete="off"><button class="btn">Send</button></form>`;
+  $('matchesWrap').innerHTML=`<div class="chathead"><button class="back" id="back" aria-label="Back">‹</button><span class="li" style="padding:0;background:none"><span class="av" style="width:44px;height:44px">${photoImg(p,'')}</span><b>${esc(p.name)}</b></span><div class="acts"><button class="btn alt" id="unm">Remove buddy</button><button class="btn alt" id="rep">Report</button></div></div>
+  <div class="chatbox" id="cb"><div class="ln sys">You and ${esc(p.name)} are now buddies. Whisper away!</div></div>
+  <form class="compose" id="cf"><input id="ct" maxlength="300" placeholder="Whisper to ${esc(p.name)}..." autocomplete="off"><button class="btn">Send</button></form>`;
   $('back').onclick=()=>{closeChat();renderMatches()};
-  $('unm').onclick=()=>armed($('unm'),'Tap again to unmatch',()=>unmatch(id));
-  $('rep').onclick=()=>armed($('rep'),'Tap again: report and unmatch',async()=>{
+  $('unm').onclick=()=>armed($('unm'),'Tap again to remove',()=>unmatch(id));
+  $('rep').onclick=()=>armed($('rep'),'Tap again: report and remove',async()=>{
     try{await addDoc(collection(db,'reports'),{by:uid(),uid:m.other,name:p.name,at:serverTimestamp()})}catch(e){fail(e,'send the report');return}
-    await unmatch(id);toast('Thanks. We\'ll take a look, and you won\'t see them again.');
+    reportedToast=true;await unmatch(id);toast('Thanks. We\'ll take a look, and you won\'t see them again.');
   });
   $('cf').onsubmit=async e=>{
     e.preventDefault();const t=$('ct').value.trim().slice(0,300);if(!t)return;$('ct').value='';
@@ -473,7 +481,7 @@ async function openChat(id){
   };
   chatUnsub=onSnapshot(query(collection(db,'matches',id,'messages'),orderBy('at')),snap=>{
     const cb=$('cb');if(!cb||openMatch!==id)return;
-    cb.innerHTML=`<div class="ln sys">You are now in a party with ${esc(p.name)}.</div>`+snap.docs.map(d=>{const x=d.data(),mine=x.from===uid();return `<div class="ln ${mine?'me':'party-ln'}">${esc(mine?me.name:p.name)} : ${esc(x.t)}</div>`}).join('');
+    cb.innerHTML=`<div class="ln sys">You and ${esc(p.name)} are now buddies. Whisper away!</div>`+snap.docs.map(d=>{const x=d.data(),mine=x.from===uid();return `<div class="ln ${mine?'me':'whisper-ln'}">${esc(mine?me.name:p.name)} : ${esc(x.t)}</div>`}).join('');
     cb.scrollTop=cb.scrollHeight;
   },e=>{if(openMatch===id)console.warn('chat closed',e)});
 }
@@ -481,12 +489,13 @@ function armed(b,label,fn){
   if(b.dataset.armed){delete b.dataset.armed;fn();return}
   const old=b.textContent;b.dataset.armed=1;b.textContent=label;setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=old}},3500);
 }
+const removing=new Set();let reportedToast=false;
 async function unmatch(id){
-  const m=matches.get(id);if(!m)return;
+  const m=matches.get(id);if(!m)return;removing.add(id);
   hiddenList().push(m.other);saveL();
-  try{await deleteDoc(doc(db,'matches',id))}catch(e){fail(e,'unmatch');return}
+  try{await deleteDoc(doc(db,'matches',id))}catch(e){fail(e,'remove that buddy');return}
   try{await deleteDoc(doc(db,'likes',`${uid()}_${m.other}`))}catch(e){}
-  // The matches listener removes it and shows "[Name] has left the party."
+  // The matches listener removes it and tells both people.
 }
 
 /* ---------- live listeners ---------- */
@@ -501,7 +510,10 @@ function startListeners(){
     const prev=matches;matches=next;
     if(matchesLoaded){
       for(const [id,m] of prev)if(!next.has(id)){
-        const p=await partnerOf(m);toast(`${p.name} has left the party.`);
+        const p=await partnerOf(m);
+        if(removing.has(id)){removing.delete(id);if(!reportedToast)toast(`You removed ${p.name} from your Buddy List.`)}
+        else toast(`${p.name} has removed you from their Buddy List.`);
+        reportedToast=false;
         if(openMatch===id){closeChat();renderMatches()}
       }
       for(const [id,m] of next)if(!prev.has(id)&&!invited.has(id)){invited.add(id);const p=await partnerOf(m);partyInvite(p,id)}
@@ -514,11 +526,13 @@ function startListeners(){
 
 /* ---------- me + ClassicRank ---------- */
 // Name, level, job and photo only ever come from ClassicRank and can't be edited by hand.
-const fromCR=(d,world)=>({name:d.name,lvl:d.level??null,job:d.job||d.family||'Unknown',tier:d.job_tier_label||'',family:d.family||'Beginner',fame:d.fame??null,rank:d.overall_rank??null,world:d.world||world,photo:d.photo||'',url:d.profile_url||'https://classicrank.com'});
+const fromCR=(d,world)=>({name:d.name,lvl:d.level??null,job:d.job||d.family||'Unknown',tier:d.job_tier_label||'',family:d.family||JOB_FAMILY[d.job]||'Beginner',fame:d.fame??null,rank:d.overall_rank??null,world:d.world||world,photo:d.photo||'',url:d.profile_url||'https://classicrank.com'});
 const summary=m=>`<b style="font-size:20px">${esc(m.name)}</b><div class="muted">Lv. ${esc(m.lvl??'?')} ${esc(m.job)}${m.tier?' ('+esc(m.tier)+')':''}<br>${esc(WORLD[m.world]||m.world)} · Fame ${esc(m.fame??'?')} · #${esc(m.rank??'?')} in world</div><div style="font-size:13px;margin-top:4px"><a href="${esc(m.url)}" target="_blank" rel="noopener">View on ClassicRank</a></div>`;
 let pending=null;
 const STEPS=['Location','Playtime','Looking for','Interests','Prompts','Preferences'];
-let step=null,editing=false,draft=null;
+let step=null,editing=false,draft=null,editMenu=false;
+$('editProfileBtn').onclick=()=>{editMenu=true;renderMe();window.scrollTo(0,0)};
+$('editDone').onclick=()=>{editMenu=false;renderMe()};
 const newProf=()=>({loc:'',play:'',intent:'',interests:[],prompts:[['',''],['',''],['','']],prefs:{min:1,max:200,world:'any',fam:[...FAMILIES]}});
 function renderMe(){
   const signedIn=!!user;
@@ -527,7 +541,9 @@ function renderMe(){
   if(!signedIn)return;
   if(!me){$('found').hidden=!pending;if(pending){$('foundPic').innerHTML=photoImg(pending,'');$('foundSummary').innerHTML=summary(pending)}return}
   if(step!==null){renderStep();return}
-  $('edits').innerHTML=STEPS.map((t,i)=>`<button data-step="${i}">Edit ${esc(t.toLowerCase())}</button>`).join('');
+  $('editMenu').hidden=!editMenu;$('editProfileBtn').parentElement.hidden=editMenu;
+  const val=[me.loc||'Hidden',me.play,me.intent,`${me.interests.length} picked`,'3 answered',`Lv. ${me.prefs.min} to ${me.prefs.max}`];
+  $('edits').innerHTML=STEPS.map((t,i)=>`<button type="button" class="opt" data-step="${i}" style="display:flex;justify-content:space-between;gap:10px"><span>${esc(t)}</span><span class="muted" style="font-weight:600;text-align:right">${esc(val[i]||'')} ›</span></button>`).join('');
   $('edits').querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>openStep(+b.dataset.step));
   $('mePreview').innerHTML=cardHTML(me,false,photoImg(me,'char big'));
 }
@@ -544,7 +560,7 @@ function renderStep(){
   if(step===2)body=`<h3>What are you looking for?</h3>${opts(INTENTS,d.intent,'intent')}`;
   if(step===3)body=`<h3>Pick up to 5 interests</h3><p class="muted" style="font-size:14px;margin:0 0 10px">${d.interests.length}/5 picked</p><div class="chips">${INTERESTS.map(t=>{const on=d.interests.includes(t);return `<button type="button" class="chip ${on?'on':''}" data-int="${esc(t)}" ${!on&&d.interests.length>=5?'disabled':''}>${esc(t)}</button>`}).join('')}</div>`;
   if(step===4)body=`<h3>Answer 3 prompts</h3>${d.prompts.map(([q,a],i)=>`<label for="pq${i}">Prompt ${i+1}</label><select id="pq${i}" data-pq="${i}"><option value="">Choose a prompt</option>${PROMPTS.map(o=>`<option ${o===q?'selected':''} ${o!==q&&d.prompts.some(x=>x[0]===o)?'disabled':''}>${esc(o)}</option>`).join('')}</select><textarea id="pa${i}" data-pa="${i}" maxlength="150" placeholder="Your answer" style="margin-top:6px">${esc(a)}</textarea><div class="count" id="pc${i}">${a.length}/150</div>`).join('')}`;
-  if(step===5)body=`<h3>Who do you want to see?</h3><div class="grid2"><div><label for="pmin">Min level</label><input id="pmin" type="number" min="1" max="200" value="${d.prefs.min}"></div><div><label for="pmax">Max level</label><input id="pmax" type="number" min="1" max="200" value="${d.prefs.max}"></div></div><label for="pworld">World</label><select id="pworld">${[['any','Any world'],['windia','Windia'],['zenith','Zenith']].map(([v,n])=>`<option value="${v}" ${v===d.prefs.world?'selected':''}>${n}</option>`).join('')}</select><label>Jobs</label>${FAMILIES.map(f=>`<label class="check"><input type="checkbox" data-fam="${f}" ${d.prefs.fam.includes(f)?'checked':''}>${f}</label>`).join('')}`;
+  if(step===5)body=`<h3>Who do you want to see?</h3><div class="grid2"><div><label for="pmin">Min level</label><input id="pmin" type="number" min="1" max="200" value="${d.prefs.min}"></div><div><label for="pmax">Max level</label><input id="pmax" type="number" min="1" max="200" value="${d.prefs.max}"></div></div><label for="pworld">World</label><select id="pworld">${[['any','Any world'],['windia','Windia'],['zenith','Zenith']].map(([v,n])=>`<option value="${v}" ${v===d.prefs.world?'selected':''}>${n}</option>`).join('')}</select><label>Jobs</label><div class="checks">${FAMILIES.map(f=>`<label class="check"><input type="checkbox" data-fam="${f}" ${d.prefs.fam.includes(f)?'checked':''}><span>${FAMILY_LABEL[f]||f}</span></label>`).join('')}</div><p class="muted" style="font-size:13px;margin:8px 0 0">2nd jobs count under their 1st job, so Bowman includes Hunters and Crossbowmen.</p>`;
   const last=editing||step===STEPS.length-1;
   w.innerHTML=`${editing?'':`<div class="muted" style="font-size:13px;font-weight:700">Step ${step+1} of ${STEPS.length}: ${STEPS[step]}</div><div class="progress"><i style="width:${(step+1)/STEPS.length*100}%"></i></div>`}${body}
   <div class="row" style="margin-top:16px"><button class="btn" id="stepNext" ${stepOK()?'':'disabled'}>${last?(editing?'Save':'Finish'):'Next'}</button>${editing?'<button class="btn alt" id="stepCancel">Cancel</button>':step>0?'<button class="btn alt" id="stepBack">Back</button>':''}</div>`;
@@ -565,7 +581,7 @@ function renderStep(){
     if(!stepOK())return;$('stepNext').disabled=true;
     const first=!me.done;if(last)me.done=true;
     try{await commit()}catch(e){if(first&&last)me.done=false;fail(e,'save your profile');$('stepNext').disabled=false;return}
-    if(last){step=null;renderMe();toast(first?'Profile done! Go find your party.':'Saved');if(first){await loadProfiles()}return}
+    if(last){step=null;renderMe();toast(first?'Profile done! Go find a buddy.':'Saved');if(first){await loadProfiles()}return}
     step++;renderStep();window.scrollTo(0,0);
   };
   if($('stepBack'))$('stepBack').onclick=()=>{Object.assign(me,JSON.parse(JSON.stringify(d)));openStep(step-1)};
@@ -659,7 +675,7 @@ $('tixIcon').src=iconURL(TICKET);$('tixIcon').onerror=function(){this.style.disp
 updateTix();
 $('deck').innerHTML='<div class="empty"><p class="muted">Loading...</p></div>';
 onAuthStateChanged(auth,async u=>{
-  user=u;authReady=true;me=null;pending=null;step=null;PROFILES=[];myLikes=new Map();likesIn=new Map();matches=new Map();invited=new Set();
+  user=u;authReady=true;me=null;pending=null;step=null;editMenu=false;PROFILES=[];myLikes=new Map();likesIn=new Map();matches=new Map();invited=new Set();
   stopListeners();
   if(u){
     try{const d=await getDoc(doc(db,'profiles',u.uid));me=d.exists()?fromDoc(d.data()):null}catch(e){fail(e,'load your profile')}
