@@ -151,6 +151,8 @@ footer a{color:inherit}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;z-index:60;font-weight:700;font-size:14px;max-width:90vw;text-align:center}
 .toast[hidden]{display:none}
 .kofi{margin-top:12px}
+.or{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:13px;font-weight:700;margin:16px 0 0}
+.or::before,.or::after{content:'';flex:1;height:1px;background:var(--line)}
 .linkbtn{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit}
 .kofi a{display:inline-block;background:#ff5e5b;color:#fff;font-weight:800;text-decoration:none;border-radius:999px;padding:9px 16px}
 .meme{display:flex;align-items:center;gap:12px;justify-content:space-between;background:#fff3c4;border-bottom:1px solid #ecd98a;padding:10px max(16px,4vw);font-size:14px;line-height:1.4}
@@ -177,8 +179,13 @@ footer a{color:inherit}
     <h2>My character</h2>
     <div class="panel" id="signInPanel" hidden>
       <h3>Sign in to play</h3>
-      <div class="muted" style="font-size:14px">HingeStory uses your Google account only to keep your profile yours. Other players see your Maple character, never your email.</div>
+      <div class="muted" style="font-size:14px">Your account just keeps your profile yours. Other players see your Maple character, never your email.</div>
       <div class="row" style="margin-top:14px"><button class="btn" id="signInBtn" type="button">Sign in with Google</button></div>
+      <div class="or">or use email</div>
+      <form id="emailForm" autocomplete="on">
+        <label for="em" id="emLabel">Email</label><input id="em" type="email" autocomplete="email" required>
+        <div class="row" style="margin-top:12px"><button class="btn" id="emSend" type="submit">Email me a sign-in link</button></div>
+      </form>
       <div class="status" id="signInStatus" aria-live="polite"></div>
     </div>
     <div class="panel" id="setupPanel" hidden>
@@ -236,7 +243,7 @@ footer a{color:inherit}
 
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithCredential,signOut,connectAuthEmulator} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithCredential,signOut,connectAuthEmulator,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getFirestore,connectFirestoreEmulator,doc,getDoc,setDoc,deleteDoc,addDoc,collection,query,where,orderBy,limit,getDocs,onSnapshot,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 /* ---------- Firebase ---------- */
@@ -543,6 +550,7 @@ const newProf=()=>({loc:'',play:'',intent:'',interests:[],prompts:[['',''],['','
 function renderMe(){
   const signedIn=!!user;
   $('signInPanel').hidden=!authReady||signedIn;
+  if(!signedIn&&linkPending&&!$('emSend').textContent.startsWith('Finish'))$('signInStatus').textContent='Signing you in...';
   $('setupPanel').hidden=!signedIn||!!me;$('wizard').hidden=!me||step===null;$('profileView').hidden=!me||step!==null;
   if(!signedIn)return;
   if(!me){$('found').hidden=!pending;if(pending){$('foundPic').innerHTML=photoImg(pending,'');$('foundSummary').innerHTML=summary(pending)}return}
@@ -656,6 +664,32 @@ $('signInBtn').onclick=async()=>{
     else await signInWithPopup(auth,new GoogleAuthProvider());
   }catch(e){if(e.code==='auth/popup-closed-by-user')return;st.className='status err';st.textContent=e.code==='auth/unauthorized-domain'?'This site isn\'t on the Firebase authorized domains list yet.':`Sign-in failed (${e.code||e.message}).`}
 };
+// Email link sign-in (no password): we email a link; opening it signs you in.
+const EMAIL_KEY='hingestory.emailForSignIn';
+const AUTH_MSG={'auth/invalid-email':'That email doesn\'t look right.','auth/too-many-requests':'Too many tries. Wait a minute and try again.','auth/operation-not-allowed':'Email link sign-in isn\'t switched on in Firebase yet.','auth/unauthorized-continue-uri':'This site isn\'t on the Firebase authorized domains list yet.','auth/invalid-action-code':'That sign-in link has expired or was already used. Send a new one.','auth/expired-action-code':'That sign-in link has expired. Send a new one.','auth/quota-exceeded':'HingeStory hit today\'s email limit. Try Google sign-in, or try again tomorrow.'};
+const authErr=e=>{const st=$('signInStatus');st.className='status err';st.textContent=AUTH_MSG[e.code]||`Sign-in failed (${e.code||e.message}).`};
+const homeURL=()=>location.origin+location.pathname+(EMU?'?emu=1':'');
+const linkPending=isSignInWithEmailLink(auth,location.href);
+async function finishLink(email){
+  try{await signInWithEmailLink(auth,email,location.href);try{localStorage.removeItem(EMAIL_KEY)}catch(e){}history.replaceState(null,'',homeURL())}
+  catch(err){authErr(err);history.replaceState(null,'',homeURL())}
+}
+$('emailForm').onsubmit=async e=>{
+  e.preventDefault();const st=$('signInStatus'),em=$('em').value.trim();st.className='status';st.textContent='';
+  if(isSignInWithEmailLink(auth,location.href)){await finishLink(em);return}
+  $('emSend').disabled=true;
+  try{
+    await sendSignInLinkToEmail(auth,em,{url:homeURL(),handleCodeInApp:true});
+    try{localStorage.setItem(EMAIL_KEY,em)}catch(e){}
+    st.textContent=`Link sent to ${em}. Open it on this device to sign in. Check your spam folder if it's not there in a minute.`;
+  }catch(err){authErr(err)}
+  finally{$('emSend').disabled=false}
+};
+if(linkPending){
+  let em=null;try{em=localStorage.getItem(EMAIL_KEY)}catch(e){}
+  if(em)finishLink(em);
+  else{$('emLabel').textContent='Confirm your email to finish signing in';$('emSend').textContent='Finish signing in'}
+}
 function needProfile(el){
   const signed=!!user,started=!!me;
   const [h,p,b]=!signed?['Sign in to start','Sign in, then find your character on ClassicRank.','Sign in']:started?['Finish your profile first','A few quick questions so other Maplers know what you\'re about.','Continue setup']:['Set up your player profile first','Look yourself up on ClassicRank so other Maplers know who you are.','Find my character'];
