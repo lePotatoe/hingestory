@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HingeStory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* HingeStory: a fan parody dating app for MapleStory Classic.
+   Sprites: maplestory.io. Character lookup: classicrank.com public API (no key). */
+:root{
+  --bg:#fbf6ee;--card:#fff;--ink:#1c1712;--soft:#6d6257;--line:#e7ddcf;
+  --maple:#f2862a;--maple-dk:#c9641a;--leaf:#5aa83c;--sky:#cfe9ff;--rare:#9b5cf6;
+  --chat:#2a3550;--chat-ink:#f4f0e6;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+button{font:inherit;cursor:pointer}
+input,select{font:inherit;font-size:16px}
+.px{font-family:Silkscreen,monospace;letter-spacing:.02em}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(16px,4vw);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:700}
+.logo svg{width:26px;height:26px}
+.tix{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--soft);white-space:nowrap}
+.tix img{width:28px;height:28px;image-rendering:pixelated}
+main{max-width:520px;margin:0 auto;padding:16px max(16px,4vw)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--ink);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{background:none;border:0;color:#bdb2a4;padding:12px 4px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button b{font-size:20px;line-height:1}
+nav button.on{color:#fff}
+nav .dot{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--maple);color:#fff;font-size:11px;font-weight:800}
+.view[hidden]{display:none}
+h2{font-size:28px;line-height:1.1;margin:8px 0 14px;letter-spacing:-.01em}
+.muted{color:var(--soft)}
+/* profile */
+.name{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:4px 2px 12px}
+.name h1{margin:0;font-size:34px;line-height:1.05;letter-spacing:-.02em}
+.block{background:var(--card);border-radius:14px;margin-bottom:14px;position:relative;overflow:hidden;box-shadow:0 1px 0 var(--line)}
+.photo{height:340px;background:linear-gradient(#bfe3ff,#e9f6ff 60%,#9fd27c 60%,#7fbf5c);display:flex;align-items:flex-end;justify-content:center;position:relative}
+.photo .ground{position:absolute;left:0;right:0;bottom:0;height:40%;background:repeating-linear-gradient(90deg,transparent 0 22px,rgba(0,0,0,.05) 22px 24px)}
+.photo .heart{z-index:2}
+.photo img.char{position:relative;z-index:1;margin-bottom:22%;image-rendering:pixelated;max-height:70%;width:auto}
+.photo img.mob{position:absolute;bottom:14%;left:8%;height:56px;image-rendering:pixelated;opacity:.95}
+.photo .town{position:absolute;top:12px;left:12px;background:rgba(255,255,255,.85);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700}
+.fallback{width:96px;height:130px;margin-bottom:22%;position:relative;z-index:1}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line)}
+.stats div{padding:12px 8px;text-align:center;border-right:1px solid var(--line)}
+.stats div:last-child{border:0}
+.stats small{display:block;font-size:12px;color:var(--soft)}
+.stats b{display:block;font-size:15px;overflow-wrap:anywhere}
+.prompt{padding:22px 20px 60px}
+.prompt p{margin:0 0 6px;font-weight:700;font-size:15px}
+.prompt q{display:block;font-size:24px;line-height:1.2;font-weight:800;quotes:none}
+.heart{position:absolute;right:12px;bottom:12px;width:48px;height:48px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);font-size:22px;color:var(--maple);display:grid;place-items:center}
+.heart:hover{transform:scale(1.06)}
+.gear{padding:18px 20px 60px}
+.gear p{margin:0 0 10px;font-weight:700;font-size:15px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px}
+.item{border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;font-size:12px;line-height:1.25}
+.item .ic{height:40px;display:grid;place-items:center}
+.item img{image-rendering:pixelated;max-height:40px}
+.party{padding:18px 20px 60px;background:#fff7ec}
+.party .slots{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.party span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}
+.pass{position:fixed;left:max(16px,calc(50% - 244px));bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:15;width:60px;height:60px;border-radius:50%;border:0;background:#fff;box-shadow:0 3px 12px rgba(0,0,0,.25);font-size:24px;color:var(--ink)}
+.empty{text-align:center;padding:60px 10px}
+.empty img{image-rendering:pixelated}
+.btn{border:0;border-radius:999px;padding:12px 20px;font-weight:800;background:var(--ink);color:#fff}
+.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--ink)}
+.btn.rare{background:var(--rare)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.rarebadge{position:absolute;top:12px;right:12px;z-index:2;background:var(--rare);color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}
+.rareglow{box-shadow:0 0 0 3px var(--rare),0 0 18px rgba(155,92,246,.5)}
+/* sheet + modal */
+.scrim{position:fixed;inset:0;background:rgba(20,14,8,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.scrim[hidden]{display:none}
+.sheet{background:var(--bg);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:20px max(16px,4vw) calc(20px + env(safe-area-inset-bottom,0px))}
+.sheet h3{margin:0 0 10px;font-size:20px}
+.sheet .quote{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-weight:700}
+.sheet input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.modal{align-items:center}
+.invite{width:min(92vw,420px);background:#f6e9c9;border:3px solid #6b4a22;border-radius:8px;box-shadow:0 8px 0 #6b4a22;padding:0 0 18px;text-align:center;overflow:hidden}
+.invite .bar{background:#6b4a22;color:#f6e9c9;padding:6px 10px;font-size:14px;text-align:left}
+.invite .duo{display:flex;justify-content:center;align-items:flex-end;gap:18px;padding:18px 10px 6px;min-height:150px}
+.invite .duo img{image-rendering:pixelated;max-height:130px}
+.invite h3{margin:6px 14px 14px;font-size:20px}
+.wedding{background:linear-gradient(#ffd6e7,#fff1f6);border-color:#b5487a;box-shadow:0 8px 0 #b5487a}
+.wedding .bar{background:#b5487a}
+.hearts{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hearts i{position:absolute;bottom:-20px;color:#ff5f99;font-style:normal;animation:up 3s linear forwards}
+@keyframes up{to{transform:translateY(-120vh) rotate(30deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.hearts{display:none}}
+/* lists */
+.list{display:flex;flex-direction:column;gap:10px}
+.li{display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:10px 12px;border:0;text-align:left;width:100%}
+.li .av{width:56px;height:56px;border-radius:12px;background:var(--sky);display:grid;place-items:center;overflow:hidden;flex:none}
+.li .av img{image-rendering:pixelated;max-height:52px}
+.li b{display:block}
+.li small{color:var(--soft)}
+.li .go{margin-left:auto;font-size:20px;color:var(--soft)}
+/* chat */
+.chatbox{background:var(--chat);color:var(--chat-ink);border-radius:10px;padding:12px;min-height:300px;max-height:52vh;overflow:auto;font-size:15px}
+.chatbox .ln{margin:4px 0}
+.chatbox .me{color:#ffd27a}
+.chatbox .sys{color:#ffe66b;font-style:italic}
+.chatbox .party-ln{color:#8fe0ff}
+.compose{display:flex;gap:8px;margin-top:10px}
+.compose input{flex:1;padding:12px 14px;border:1px solid var(--line);border-radius:999px;background:#fff}
+.chathead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}
+.chathead button.back{background:none;border:0;font-size:22px;padding:4px 8px}
+.chathead .acts{margin-left:auto;display:flex;gap:8px}
+.chathead .acts button{font-size:13px;padding:8px 12px;white-space:nowrap}
+/* me */
+.panel{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px}
+.panel h3{margin:0 0 4px;font-size:18px}
+.panel label{display:block;font-size:14px;font-weight:700;margin:10px 0 4px}
+.panel input,.panel select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.status{font-size:14px;margin-top:8px;min-height:1.4em}
+.status.err{color:#b3261e}
+.preview{display:flex;gap:16px;align-items:center;margin-top:12px}
+.preview .pic{width:110px;height:130px;background:var(--sky);border-radius:12px;display:grid;place-items:center;flex:none}
+.preview .pic img{image-rendering:pixelated;max-height:120px}
+footer{max-width:520px;margin:10px auto 0;padding:0 max(16px,4vw) 20px;font-size:13px;color:var(--soft);text-align:center}
+footer a{color:inherit}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;z-index:60;font-weight:700;font-size:14px;max-width:90vw;text-align:center}
+.toast[hidden]{display:none}
+.out-left{animation:outl .35s ease-in forwards}
+.out-right{animation:outr .35s ease-in forwards}
+@keyframes outl{to{transform:translateX(-120%) rotate(-8deg);opacity:0}}
+@keyframes outr{to{transform:translateX(120%) rotate(8deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.out-left,.out-right{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo px"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#f2862a" d="M16 2l3 7 5-3-1 7 6 1-5 5 3 4-7-1v8h-8v-8l-7 1 3-4-5-5 6-1-1-7 5 3z"/><path stroke="#c9641a" stroke-width="2" d="M16 10v20"/></svg>HingeStory</div>
+  <div class="tix" title="Gachapon Tickets left today"><img id="tixIcon" alt=""><span id="tixCount">1</span> left today</div>
+</header>
+
+<main>
+  <section class="view" id="v-discover"><div id="deck"></div></section>
+  <section class="view" id="v-likes" hidden><h2>Likes you</h2><div class="list" id="likesList"></div></section>
+  <section class="view" id="v-matches" hidden><div id="matchesWrap"></div></section>
+  <section class="view" id="v-me" hidden>
+    <h2>My character</h2>
+    <div class="panel">
+      <h3>Find me on ClassicRank</h3>
+      <div class="muted" style="font-size:14px">Type your IGN to pull your level, job, fame and photo from <a href="https://classicrank.com" target="_blank" rel="noopener">ClassicRank</a>.</div>
+      <form id="crForm" class="grid2" autocomplete="off">
+        <div><label for="ign">IGN</label><input id="ign" maxlength="12" placeholder="e.g. Kazumi"></div>
+        <div><label for="world">World</label><select id="world"><option value="windia">Windia</option><option value="zenith">Zenith</option></select></div>
+        <div style="grid-column:1/-1;margin-top:12px"><button class="btn" id="crBtn" type="submit">Look me up</button></div>
+      </form>
+      <div class="status" id="crStatus" aria-live="polite"></div>
+    </div>
+    <div class="panel">
+      <h3>Your profile</h3>
+      <div class="preview"><div class="pic" id="mePic"></div><div id="meSummary"></div></div>
+      <div class="grid2">
+        <div><label for="meName">Name</label><input id="meName" maxlength="12"></div>
+        <div><label for="meLevel">Level</label><input id="meLevel" type="number" min="1" max="200"></div>
+        <div><label for="meJob">Class</label><input id="meJob"></div>
+        <div><label for="meTown">Home town</label><select id="meTown"></select></div>
+        <div style="grid-column:1/-1"><label for="meGuild">Guild (ClassicRank doesn't share guilds, so type yours)</label><input id="meGuild"></div>
+      </div>
+      <details style="margin-top:12px"><summary style="font-weight:700;cursor:pointer">No ClassicRank photo? Dress up instead</summary>
+        <div class="grid2">
+          <div><label for="dSkin">Skin</label><select id="dSkin"></select></div>
+          <div><label for="dHair">Hair</label><select id="dHair"></select></div>
+          <div><label for="dFace">Face</label><select id="dFace"></select></div>
+          <div><label for="dTop">Top</label><select id="dTop"></select></div>
+          <div><label for="dBottom">Bottom</label><select id="dBottom"></select></div>
+          <div><label for="dWeapon">Weapon</label><select id="dWeapon"></select></div>
+        </div>
+      </details>
+      <div class="row" style="margin-top:14px"><button class="btn" id="saveMe" type="button">Save</button><button class="btn alt" id="resetAll" type="button">Reset everything</button></div>
+    </div>
+  </section>
+</main>
+
+<button class="pass" id="passBtn" aria-label="Pass">✕</button>
+
+<nav>
+  <button data-v="discover" class="on"><b>🍁</b>Discover</button>
+  <button data-v="likes"><b>♥</b>Likes you <span class="dot" id="likesDot" hidden></span></button>
+  <button data-v="matches"><b>⚔</b>Party</button>
+  <button data-v="me"><b>☺</b>Me</button>
+</nav>
+
+<footer>Fan parody, not affiliated with Hinge or Nexon. MapleStory assets © Nexon, served by <a href="https://maplestory.io" target="_blank" rel="noopener">maplestory.io</a>. Character lookup by <a href="https://classicrank.com" target="_blank" rel="noopener">ClassicRank</a>. All profiles are made up.</footer>
+
+<div class="scrim" id="likeSheet" hidden><div class="sheet" role="dialog" aria-label="Send a like">
+  <h3 id="likeTitle">Like</h3>
+  <div class="quote" id="likeQuote"></div>
+  <input type="text" id="likeMsg" maxlength="120" placeholder="Add a comment (optional)">
+  <div class="row"><button class="btn" id="sendLike">Send like</button><button class="btn rare" id="sendRose">Send Gachapon Ticket</button><button class="btn alt" id="cancelLike">Cancel</button></div>
+</div></div>
+
+<div class="scrim modal" id="modal" hidden><div class="hearts" id="hearts"></div><div id="modalBody"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const MS='https://maplestory.io/api/GMS/83';
+const CR='https://classicrank.com/api/v1';
+const TICKET=5220000;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+/* ---------- sprites ---------- */
+const iconURL=id=>`${MS}/item/${id}/icon`;
+const mobURL=id=>`${MS}/mob/${id}/render/stand`;
+const npcURL=id=>`${MS}/npc/${id}/render/stand`;
+// Two known maplestory.io character formats. If both fail we draw a pixel stand-in.
+function charURLs(look){
+  const ids=[look.skin,look.skin+10000,look.hair,look.face,...look.gear];
+  const a=`${MS}/character/${look.skin}/${[look.hair,look.face,...look.gear].join(',')}/stand1/0?showears=false&resize=2`;
+  const b=`https://maplestory.io/api/character/${ids.map(i=>encodeURIComponent(JSON.stringify({itemId:i,region:'GMS',version:'83'}))).join(',')}/stand1/0?resize=2`;
+  return [a,b];
+}
+function stand(look,color){
+  const c=color||'#f2862a';
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 32" shape-rendering="crispEdges"><rect x="7" y="2" width="10" height="4" fill="#5a3a22"/><rect x="7" y="6" width="10" height="8" fill="#f6d2b0"/><rect x="9" y="9" width="2" height="2" fill="#222"/><rect x="13" y="9" width="2" height="2" fill="#222"/><rect x="6" y="14" width="12" height="8" fill="${c}"/><rect x="4" y="15" width="2" height="6" fill="#f6d2b0"/><rect x="18" y="15" width="2" height="6" fill="#f6d2b0"/><rect x="7" y="22" width="10" height="6" fill="#3d5a9e"/><rect x="7" y="28" width="4" height="3" fill="#a33"/><rect x="13" y="28" width="4" height="3" fill="#a33"/></svg>`)}`;
+}
+// <img> that walks a list of URLs, ending on a fallback.
+function img(urls,fallback,cls,alt){
+  const list=[...urls];
+  const first=list.shift()||fallback;
+  return `<img class="${cls||''}" alt="${esc(alt||'')}" src="${esc(first)}" data-next='${esc(JSON.stringify(list))}' data-fb="${esc(fallback||'')}" onerror="hsNext(this)">`;
+}
+window.hsNext=el=>{
+  let list=[];try{list=JSON.parse(el.dataset.next||'[]')}catch(e){}
+  const n=list.shift();
+  if(n){el.dataset.next=JSON.stringify(list);el.src=n;return}
+  if(el.dataset.fb&&el.src!==el.dataset.fb){el.src=el.dataset.fb;el.dataset.fb='';return}
+  el.style.visibility='hidden';
+};
+const itemImg=(id,name)=>img([iconURL(id)],'', '',name);
+const charImg=(look,cls,color)=>img(charURLs(look),stand(look,color),cls,'');
+
+/* ---------- data ---------- */
+const TOWNS=['Henesys','Ellinia','Perion','Kerning City','Lith Harbor','Sleepywood','Nautilus','Orbis','El Nath','Ludibrium','Amoria'];
+const SKINS=[[2000,'Light'],[2001,'Tanned'],[2002,'Dark'],[2003,'Pale']];
+const HAIRS=[[30030,'Buzz'],[30000,'Toben'],[30020,'Rebel'],[31000,'Sammy'],[31040,'Bob'],[31050,'Pigtails'],[30120,'Antagonist']];
+const FACES=[[20000,'Motivated'],[20001,'Perplexed'],[20002,'Leisure'],[21000,'Motivated (F)'],[21001,'Perplexed (F)']];
+const TOPS=[[1040002,'White Undershirt'],[1041002,'White Tubetop'],[1040006,'Undershirt'],[1041006,'Yellow T-Shirt']];
+const BOTTOMS=[[1060002,'Blue Jean Shorts'],[1061002,'Red Miniskirt'],[1060006,'Brown Cotton Shorts']];
+const WEAPONS=[[1302000,'Sword'],[1382000,'Wooden Staff'],[1452002,'War Bow'],[1472000,'Garnier'],[1332000,'Dagger'],[1482000,'Steel Knuckler']];
+
+const P=(o)=>o;
+const PROFILES=[
+P({id:'lilyleaf',name:'LilyLeaf',lvl:68,job:'Priest',town:'Ellinia',guild:'Mossy Hearts',mob:2230100,color:'#7fb5ff',back:true,
+ look:{skin:2000,hair:31040,face:21000,gear:[1041002,1061002,1072001,1382000]},
+ items:[[1382009,'Maple Staff'],[2000005,'Power Elixir'],[4001126,'Maple Leaf']],
+ prompts:[['Green flag','Doesn\'t KS.'],['I\'ll fall for you if','you say "ty for the haste" without being asked.'],['My love language','Holy Symbol. Every 2 minutes. Forever.']],
+ comp:['me (Priest)','a Hermit','a Crusader','someone who brings pots']}),
+P({id:'xxdarkslayerxx',name:'xXDarkSlayerXx',lvl:41,job:'Fighter',town:'Perion',guild:'NoobsUnited',mob:3210100,color:'#c0392b',back:true,
+ look:{skin:2001,hair:30030,face:20000,gear:[1040002,1060002,1072001,1302000]},
+ items:[[1302020,'Maple Sword'],[1092030,'Maple Shield'],[2000002,'White Potion']],
+ prompts:[['Typical Sunday','Grinding Wild Boars until my mom calls me for dinner.'],['Biggest risk I\'ve taken','Using a 10% scroll on my only good helmet.'],['Dealbreaker','You "buy" my Elixirs and run.']],
+ comp:['me (tank, basically)','a Cleric','literally anyone with Haste']}),
+P({id:'mesosmuncher',name:'MesosMuncher',lvl:55,job:'Bandit',town:'Kerning City',guild:'FM Barons',mob:9300018,color:'#3b3b3b',back:false,
+ look:{skin:2000,hair:30020,face:20002,gear:[1040006,1060006,1072001,1332000]},
+ items:[[1332000,'Dagger'],[4031138,'Sack of Mesos'],[2030000,'Return Scroll']],
+ prompts:[['My most irrational fear','The Free Market crashing while I\'m asleep.'],['I\'m looking for','Someone who can keep a shop permit open 24/7.'],['Together we could','Corner the Ilbi market.']],
+ comp:['me (Meso Explosion)','a Chief Bandit','a Fighter to hold aggro']}),
+P({id:'snailbae',name:'SnailBae',lvl:8,job:'Beginner',town:'Lith Harbor',guild:'—',mob:100100,color:'#f6c445',back:true,
+ look:{skin:2003,hair:31000,face:21001,gear:[1041006,1061002,1072001]},
+ items:[[2000000,'Red Potion'],[4000019,'Snail Shell']],
+ prompts:[['Fun fact','I\'ve been on Maple Island for 3 weeks and I\'m not leaving.'],['Green flag','Gives free Red Potions.'],['Never have I ever','Left Amherst.']],
+ comp:['me (Beginner forever)','a Snail','another Snail']}),
+P({id:'zakumslayer',name:'ZakumSlayer',lvl:92,job:'Crusader',town:'El Nath',guild:'Peak Hours',mob:8800000,color:'#4b5d7a',back:true,
+ look:{skin:2002,hair:30120,face:20000,gear:[1040002,1060002,1072001,1302000]},
+ items:[[1002357,'Zakum Helmet'],[1122000,'Horntail Necklace'],[2000005,'Power Elixir']],
+ prompts:[['My most irrational fear','Zakum on a bad connection.'],['A shower thought','What if the Eye of Fire was the friends we made along the way?'],['I go crazy for','A Bishop who doesn\'t die in arms phase.']],
+ comp:['me (Crusader)','2 Bishops','a Hero for Rage','3 Hermits']}),
+P({id:'archerella',name:'Archerella',lvl:47,job:'Hunter',town:'Henesys',guild:'Mushroom Kingdom',mob:1210102,color:'#5aa83c',back:true,
+ look:{skin:2000,hair:31050,face:21000,gear:[1041002,1061002,1072001,1452002]},
+ items:[[1452016,'Maple Bow'],[2060000,'Arrow for Bow'],[4000001,'Orange Mushroom Cap']],
+ prompts:[['Typical Sunday','AFK in the Free Market.'],['Green flag','Says "cc" before taking my spot. Then actually cc\'s.'],['We\'ll get along if','You think Henesys Hunting Ground is a valid date spot.']],
+ comp:['me (Hunter)','a Ranger','a Priest','a Bandit for the mesos']}),
+P({id:'ludilove',name:'LudiLove',lvl:61,job:'Ice/Lightning Wizard',town:'Ludibrium',guild:'Toy Factory',mob:3230100,color:'#3aa0d8',back:false,
+ look:{skin:2001,hair:31040,face:21001,gear:[1041006,1061002,1072001,1382000]},
+ items:[[1382009,'Maple Staff'],[4031593,'Ludibrium Pass'],[2000006,'Mana Elixir']],
+ prompts:[['I\'m convinced that','LPQ is the best first date.'],['Dealbreaker','You leave the party at stage 8.'],['My simple pleasures','Chain Lightning on a full map.']],
+ comp:['me (I/L)','a Cleric','four people who know the LPQ passwords']}),
+P({id:'nautigal',name:'NautiGal',lvl:33,job:'Gunslinger',town:'Nautilus',guild:'Sea Legs',mob:1110101,color:'#1e8c8c',back:true,
+ look:{skin:2002,hair:31000,face:21000,gear:[1041002,1061002,1072001,1482000]},
+ items:[[1492000,'Pistol'],[2330000,'Bullet'],[2030000,'Return Scroll']],
+ prompts:[['Unusual skills','Can fall off a rope in under a second.'],['Biggest risk I\'ve taken','Going pirate before anyone knew how to play pirate.'],['Green flag','Doesn\'t ask "what class is that?"']],
+ comp:['me (Gunslinger)','a Brawler','anyone with a boat']}),
+P({id:'orbisangel',name:'OrbisAngel',lvl:74,job:'Hermit',town:'Orbis',guild:'Cloud Nine',mob:4230116,color:'#c7b6ff',back:true,
+ look:{skin:2000,hair:30000,face:20001,gear:[1040006,1060006,1072001,1472000]},
+ items:[[1472030,'Maple Claw'],[2070006,'Ilbi Throwing-Stars'],[2000005,'Power Elixir']],
+ prompts:[['The way to win me over','Tell me which tower floor you\'re on and I\'ll meet you there.'],['My greatest strength','Haste. You\'re welcome.'],['I want someone who','Can do the Orbis jump quest without crying.']],
+ comp:['me (Hermit)','a Priest','a Crusader','an Assassin who swears they\'re not KSing']}),
+];
+const REPLIES=['can u carry me through LPQ','lol same','brb mom says dinner','wanna go to henesys pq?','ty for the haste','no ks pls 🙏','do u have a spare elixir','ur so cute even at lvl 1','omg i just leveled','meet me at the FM ch1','i think i love u (mesos)','lets go to amoria sometime'];
+
+/* ---------- state ---------- */
+const KEY='hingestory.v1';
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
+const DEF={seen:[],matches:[],chats:{},married:null,ticketDay:'',tickets:1,me:{name:'Mapler',lvl:30,job:'Beginner',town:'Henesys',guild:'',photo:'',dress:{skin:2000,hair:30030,face:20000,top:1040002,bottom:1060002,weapon:1302000},cr:null},likesYou:['lilyleaf','orbisangel'],crCache:{}};
+let S;
+try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=structuredClone(DEF)}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+if(S.ticketDay!==today()){S.ticketDay=today();S.tickets=1;save()}
+const byId=id=>PROFILES.find(p=>p.id===id);
+const myLook=()=>{const d=S.me.dress;return{skin:+d.skin,hair:+d.hair,face:+d.face,gear:[+d.top,+d.bottom,1072001,+d.weapon]}};
+const myImg=cls=>S.me.photo?img([S.me.photo],stand(),cls,S.me.name):charImg(myLook(),cls,'#f2862a');
+
+function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2400)}
+
+/* ---------- discover ---------- */
+let cur=null;
+function next(){
+  return PROFILES.find(p=>!S.seen.includes(p.id));
+}
+function renderDeck(){
+  cur=next();
+  $('passBtn').hidden=!cur||$('v-discover').hidden;
+  if(!cur){
+    $('deck').innerHTML=`<div class="empty">${img([mobURL(100100)],'','', 'Snail')}<h2>You've seen everyone in this channel</h2><p class="muted">Change channel to see them again.</p><button class="btn" id="cc">Change channel</button></div>`;
+    $('cc').onclick=()=>{S.seen=S.seen.filter(id=>S.matches.includes(id));save();renderDeck()};
+    return;
+  }
+  const p=cur,rare=S.likesYou.includes(p.id)&&p.id==='orbisangel';
+  const pr=(i)=>`<div class="block prompt"><p>${esc(p.prompts[i][0])}</p><q>${esc(p.prompts[i][1])}</q><button class="heart" data-like="prompt:${i}" aria-label="Like this prompt">♥</button></div>`;
+  $('deck').innerHTML=`<article id="card">
+  <div class="name"><h1>${esc(p.name)}</h1><span class="muted">Lv. ${p.lvl}</span></div>
+  <div class="block ${rare?'rareglow':''}">
+    ${rare?'<span class="rarebadge">Rare drop! They sent a ticket</span>':''}
+    <div class="photo"><div class="ground"></div><span class="town">${esc(p.town)}</span>${img([mobURL(p.mob)],'','mob','')}${charImg(p.look,'char',p.color)}<button class="heart" data-like="photo" aria-label="Like their look">♥</button></div>
+    <div class="stats"><div><small>Level</small><b>${p.lvl}</b></div><div><small>Class</small><b>${esc(p.job)}</b></div><div><small>Home town</small><b>${esc(p.town)}</b></div><div><small>Guild</small><b>${esc(p.guild)}</b></div></div>
+  </div>
+  ${pr(0)}
+  <div class="block gear"><p>Equipped</p><div class="items">${p.items.map(([id,n])=>`<div class="item"><div class="ic">${itemImg(id,n)}</div>${esc(n)}</div>`).join('')}</div><button class="heart" data-like="gear" aria-label="Like their gear">♥</button></div>
+  ${pr(1)}
+  <div class="block party"><p style="margin:0;font-weight:700;font-size:15px">Most Compatible Party Comp</p><div class="slots">${p.comp.map(c=>`<span>${esc(c)}</span>`).join('')}</div><button class="heart" data-like="comp" aria-label="Like their party comp">♥</button></div>
+  ${pr(2)}
+  </article>`;
+  $('deck').querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>openLike(b.dataset.like));
+}
+function quoteFor(what){
+  const p=cur;
+  if(what==='photo')return `Their look (${p.job}, Lv. ${p.lvl})`;
+  if(what==='gear')return `Their gear: ${p.items.map(i=>i[1]).join(', ')}`;
+  if(what==='comp')return `Party comp: ${p.comp.join(' + ')}`;
+  const i=+what.split(':')[1];return `${p.prompts[i][0]}: "${p.prompts[i][1]}"`;
+}
+let likeWhat='';
+function openLike(what){
+  likeWhat=what;$('likeTitle').textContent=`Like ${cur.name}`;$('likeQuote').textContent=quoteFor(what);$('likeMsg').value='';
+  $('sendRose').disabled=S.tickets<1;$('sendRose').textContent=S.tickets<1?'No tickets left today':'Send Gachapon Ticket';
+  $('likeSheet').hidden=false;setTimeout(()=>$('likeMsg').focus(),50);
+}
+$('cancelLike').onclick=()=>$('likeSheet').hidden=true;
+$('likeSheet').onclick=e=>{if(e.target.id==='likeSheet')$('likeSheet').hidden=true};
+function swipe(dir,after){
+  const c=$('card');if(!c){after();return}
+  c.classList.add(dir>0?'out-right':'out-left');window.scrollTo({top:0,behavior:'smooth'});
+  setTimeout(after,330);
+}
+function like(rose){
+  const p=cur,msg=$('likeMsg').value.trim(),q=quoteFor(likeWhat);
+  $('likeSheet').hidden=true;
+  if(rose){S.tickets--;updateTix()}
+  S.seen.push(p.id);
+  const opener=[{who:'me',t:`♥ ${q}`}];if(msg)opener.push({who:'me',t:msg});
+  if(p.back||rose||S.likesYou.includes(p.id)){
+    S.matches.push(p.id);S.chats[p.id]=opener;S.likesYou=S.likesYou.filter(x=>x!==p.id);save();
+    swipe(1,()=>{renderDeck();partyInvite(p)});
+  }else{save();swipe(1,()=>{renderDeck();toast(rose?'Ticket sent. Rare drop incoming...':'Like sent!')})}
+}
+$('sendLike').onclick=()=>like(false);
+$('sendRose').onclick=()=>like(true);
+$('passBtn').onclick=()=>{if(!cur)return;S.seen.push(cur.id);S.likesYou=S.likesYou.filter(x=>x!==cur.id);save();swipe(-1,renderDeck)};
+
+/* ---------- modals ---------- */
+function showModal(html,cls){
+  $('modalBody').innerHTML=html;$('modal').hidden=false;
+  const h=$('hearts');h.innerHTML='';
+  if(cls==='wedding')for(let i=0;i<24;i++){const e=document.createElement('i');e.textContent='♥';e.style.left=Math.random()*100+'%';e.style.fontSize=(14+Math.random()*20)+'px';e.style.animationDelay=Math.random()*2+'s';h.appendChild(e)}
+}
+const closeModal=()=>{$('modal').hidden=true;$('hearts').innerHTML=''};
+function partyInvite(p){
+  showModal(`<div class="invite"><div class="bar px">Party Invitation</div><div class="duo">${myImg('')}${charImg(p.look,'',p.color)}</div><h3>${esc(p.name)} has invited you to a party!</h3><div class="row" style="justify-content:center"><button class="btn" id="acc">Accept</button><button class="btn alt" id="dec">Decline</button></div></div>`);
+  $('acc').onclick=()=>{closeModal();go('matches');openChat(p.id)};
+  $('dec').onclick=()=>{closeModal();unmatch(p.id,true)};
+}
+
+/* ---------- likes you ---------- */
+function renderLikes(){
+  const l=S.likesYou.map(byId).filter(p=>p&&!S.matches.includes(p.id));
+  $('likesDot').hidden=!l.length;$('likesDot').textContent=l.length;
+  $('likesList').innerHTML=l.length?l.map(p=>`<button class="li" data-p="${p.id}"><span class="av">${charImg(p.look,'',p.color)}</span><span><b>${esc(p.name)}</b><small>${p.id==='orbisangel'?'Sent you a Gachapon Ticket':'Liked your profile'} · Lv. ${p.lvl} ${esc(p.job)}</small></span><span class="go">›</span></button>`).join('')
+    :`<div class="empty"><p class="muted">No new likes yet. Go hand out some Haste.</p></div>`;
+  $('likesList').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
+    const p=byId(b.dataset.p);S.seen=S.seen.filter(x=>x!==p.id);save();
+    // put this profile next in the deck
+    PROFILES.splice(PROFILES.indexOf(p),1);PROFILES.unshift(p);go('discover');
+  });
+}
+
+/* ---------- matches + chat ---------- */
+function renderMatches(){
+  const m=S.matches.map(byId).filter(Boolean);
+  let top='';
+  if(S.married){const p=byId(S.married);if(p)top=`<div class="panel" style="background:#ffe3ef"><b>💍 Married to ${esc(p.name)}</b><div class="muted" style="font-size:14px">Wedding held at the Amoria Chapel. Endgame reached.</div></div>`}
+  $('matchesWrap').innerHTML=`<h2>Your party</h2>${top}<div class="list">${m.length?m.map(p=>{const c=S.chats[p.id]||[];const last=c[c.length-1];return `<button class="li" data-c="${p.id}"><span class="av">${charImg(p.look,'',p.color)}</span><span><b>${esc(p.name)}</b><small>${esc(last?last.t:'Say hi!')}</small></span><span class="go">›</span></button>`}).join(''):'<div class="empty"><p class="muted">No party members yet. Like someone on Discover.</p></div>'}</div>`;
+  $('matchesWrap').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>openChat(b.dataset.c));
+}
+function openChat(id){
+  const p=byId(id);if(!p)return;const c=S.chats[id]=S.chats[id]||[];
+  const mine=c.filter(x=>x.who==='me').length;
+  const canPropose=mine>=4&&!S.married;
+  $('matchesWrap').innerHTML=`<div class="chathead"><button class="back" id="back" aria-label="Back">‹</button><span class="li" style="padding:0;background:none"><span class="av" style="width:44px;height:44px">${charImg(p.look,'',p.color)}</span><b>${esc(p.name)}</b></span><div class="acts">${canPropose?'<button class="btn rare" id="propose">Propose in Amoria</button>':''}<button class="btn alt" id="unm">Unmatch</button></div></div>
+  <div class="chatbox" id="cb">${c.map(l=>`<div class="ln ${l.who==='me'?'me':l.who==='sys'?'sys':'party-ln'}">${l.who==='sys'?'':esc(l.who==='me'?S.me.name:p.name)+' : '}${esc(l.t)}</div>`).join('')||'<div class="ln sys">You are now in a party with '+esc(p.name)+'.</div>'}</div>
+  ${S.married===id?'':`<form class="compose" id="cf"><input id="ct" maxlength="120" placeholder="Party chat..." autocomplete="off"><button class="btn">Send</button></form>`}
+  ${!canPropose&&!S.married?`<p class="muted" style="font-size:13px">${Math.max(0,4-mine)} more message${4-mine===1?'':'s'} until you can propose in Amoria.</p>`:''}`;
+  const cb=$('cb');cb.scrollTop=cb.scrollHeight;
+  $('back').onclick=renderMatches;
+  $('unm').onclick=()=>unmatch(id);
+  if($('propose'))$('propose').onclick=()=>wedding(p);
+  if($('cf'))$('cf').onsubmit=e=>{e.preventDefault();const t=$('ct').value.trim();if(!t)return;c.push({who:'me',t});save();openChat(id);
+    setTimeout(()=>{if(!S.matches.includes(id))return;c.push({who:'them',t:REPLIES[(c.length*7+id.length)%REPLIES.length]});save();if(!$('v-matches').hidden&&$('cb'))openChat(id)},900)};
+}
+function unmatch(id,silent){
+  const p=byId(id);S.matches=S.matches.filter(x=>x!==id);delete S.chats[id];if(S.married===id)S.married=null;save();
+  if(!silent){renderMatches();toast(`${p.name} has left the party.`)}
+  else toast(`${p.name} has left the party.`);
+}
+function wedding(p){
+  S.married=p.id;(S.chats[p.id]=S.chats[p.id]||[]).push({who:'sys',t:`${S.me.name} and ${p.name} were married at the Amoria Chapel.`});save();
+  showModal(`<div class="invite wedding"><div class="bar px">Amoria Chapel</div><div class="duo">${myImg('')}${img([npcURL(9201002)],'','', 'High Priest John')}${charImg(p.look,'',p.color)}</div><div>${itemImg(1112001,'Ring')}</div><h3>${esc(S.me.name)} and ${esc(p.name)} are now married!</h3><p class="muted" style="margin:0 14px 14px">High Priest John pronounces you party leader and partner. Endgame reached.</p><button class="btn" id="wok">To the honeymoon (Kerning City)</button></div>`,'wedding');
+  $('wok').onclick=()=>{closeModal();renderMatches()};
+}
+
+/* ---------- me + ClassicRank ---------- */
+function fillSelect(id,opts,val){$(id).innerHTML=opts.map(([v,n])=>`<option value="${v}" ${+v===+val?'selected':''}>${esc(n)}</option>`).join('')}
+function renderMe(){
+  const m=S.me;
+  $('meName').value=m.name;$('meLevel').value=m.lvl;$('meJob').value=m.job;$('meGuild').value=m.guild;
+  $('meTown').innerHTML=TOWNS.map(t=>`<option ${t===m.town?'selected':''}>${t}</option>`).join('');
+  fillSelect('dSkin',SKINS,m.dress.skin);fillSelect('dHair',HAIRS,m.dress.hair);fillSelect('dFace',FACES,m.dress.face);
+  fillSelect('dTop',TOPS,m.dress.top);fillSelect('dBottom',BOTTOMS,m.dress.bottom);fillSelect('dWeapon',WEAPONS,m.dress.weapon);
+  drawMe();
+}
+function drawMe(){
+  $('mePic').innerHTML=myImg('');
+  const cr=S.me.cr;
+  $('meSummary').innerHTML=`<b style="font-size:20px">${esc(S.me.name)}</b><div class="muted">Lv. ${esc(S.me.lvl)} ${esc(S.me.job)}<br>${esc(S.me.town)}${S.me.guild?' · '+esc(S.me.guild):''}</div>${cr?`<div style="font-size:13px;margin-top:4px">Fame ${esc(cr.fame??'?')} · #${esc(cr.overall_rank??'?')} in ${esc(cr.world)} · <a href="${esc(cr.profile_url||'https://classicrank.com')}" target="_blank" rel="noopener">ClassicRank</a></div>`:''}`;
+}
+['dSkin','dHair','dFace','dTop','dBottom','dWeapon'].forEach(id=>$(id).onchange=()=>{
+  const k={dSkin:'skin',dHair:'hair',dFace:'face',dTop:'top',dBottom:'bottom',dWeapon:'weapon'}[id];
+  S.me.dress[k]=+$(id).value;S.me.photo='';save();drawMe();
+});
+$('saveMe').onclick=()=>{
+  S.me.name=$('meName').value.trim()||'Mapler';S.me.lvl=Math.max(1,Math.min(200,+$('meLevel').value||1));
+  S.me.job=$('meJob').value.trim()||'Beginner';S.me.town=$('meTown').value;S.me.guild=$('meGuild').value.trim();save();drawMe();toast('Profile saved');
+};
+$('resetAll').onclick=()=>{
+  const b=$('resetAll');
+  if(b.dataset.armed){S=structuredClone(DEF);save();renderMe();renderDeck();renderLikes();updateTix();b.textContent='Reset everything';delete b.dataset.armed;toast('Fresh start, new character');return}
+  b.dataset.armed=1;b.textContent='Tap again to confirm';setTimeout(()=>{delete b.dataset.armed;b.textContent='Reset everything'},3000);
+};
+// Public (no key) ClassicRank: 30 requests/min per IP. We cache by name+world and allow one lookup every 3 s.
+let lastCR=0;
+$('crForm').onsubmit=async e=>{
+  e.preventDefault();
+  const ign=$('ign').value.trim(),world=$('world').value,st=$('crStatus');st.className='status';
+  if(!/^[A-Za-z0-9]{2,12}$/.test(ign)){st.className='status err';st.textContent='IGNs are 2 to 12 letters and numbers.';return}
+  const key=(world+':'+ign).toLowerCase();
+  let data=S.crCache[key]&&Date.now()-S.crCache[key].at<10*60e3?S.crCache[key].data:null;
+  if(!data){
+    const wait=3000-(Date.now()-lastCR);if(wait>0){st.textContent=`Easy there, try again in ${Math.ceil(wait/1000)}s.`;return}
+    lastCR=Date.now();st.textContent='Searching ClassicRank...';$('crBtn').disabled=true;
+    try{
+      const r=await fetch(`${CR}/characters/${encodeURIComponent(ign)}?world=${world}&fields=name,level,job,job_tier_label,family,fame,overall_rank,photo,profile_url,world`);
+      if(r.status===404){st.className='status err';st.textContent=`No character named ${ign} on ${world==='windia'?'Windia':'Zenith'}. Try the other world, or dress up below.`;return}
+      if(r.status===429||r.status===503){st.className='status err';st.textContent=`ClassicRank is busy. Try again in ${r.headers.get('Retry-After')||30}s, or dress up below.`;return}
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      data=(await r.json()).data;S.crCache[key]={at:Date.now(),data};
+    }catch(err){st.className='status err';st.textContent=`Couldn't reach ClassicRank (${err.message||err}; page opened from ${location.protocol}//${location.host||'a file'}). You can still dress up your character below.`;return}
+    finally{$('crBtn').disabled=false}
+  }
+  S.me.name=data.name||ign;S.me.lvl=data.level??S.me.lvl;S.me.job=data.job||data.family||S.me.job;
+  S.me.photo=data.photo||'';S.me.cr={fame:data.fame,overall_rank:data.overall_rank,world:data.world||world,profile_url:data.profile_url};
+  save();renderMe();st.textContent=`Found ${S.me.name}${data.photo?'':' (no photo on ClassicRank yet, so we dressed you up)'}.`;
+};
+
+/* ---------- nav ---------- */
+function updateTix(){$('tixCount').textContent=S.tickets}
+function go(v){
+  document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('passBtn').hidden=v!=='discover'||!cur;
+  if(v==='discover')renderDeck();if(v==='likes')renderLikes();if(v==='matches')renderMatches();if(v==='me')renderMe();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+$('modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
+$('tixIcon').src=iconURL(TICKET);$('tixIcon').onerror=function(){this.style.display='none'};
+updateTix();renderLikes();go('discover');
+}
+</script>
+</body>
+</html>
