@@ -150,6 +150,8 @@ footer{max-width:520px;margin:10px auto 0;padding:0 max(16px,4vw) 20px;font-size
 footer a{color:inherit}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;z-index:60;font-weight:700;font-size:14px;max-width:90vw;text-align:center}
 .toast[hidden]{display:none}
+.meme{display:flex;align-items:center;gap:12px;justify-content:space-between;background:#fff3c4;border-bottom:1px solid #ecd98a;padding:10px max(16px,4vw);font-size:14px;line-height:1.4}
+.meme button{flex:none;border:0;border-radius:999px;background:var(--ink);color:#fff;font-weight:800;font-size:13px;padding:8px 14px}
 .out-left{animation:outl .35s ease-in forwards}
 .out-right{animation:outr .35s ease-in forwards}
 @keyframes outl{to{transform:translateX(-120%) rotate(-8deg);opacity:0}}
@@ -163,6 +165,7 @@ footer a{color:inherit}
   <div class="tix" title="Gachapon Tickets left today"><img id="tixIcon" alt=""><span id="tixCount">1</span> left today</div>
 </header>
 
+<div class="meme" id="memeBanner" hidden><span><b>Just a meme.</b> HingeStory is a joke made for fun by MapleStory fans, not a real dating service. Be nice, and don't share personal info you wouldn't post in all chat.</span><button type="button" id="memeOk" aria-label="Dismiss">Got it</button></div>
 <main>
   <section class="view" id="v-discover"><div id="deck"></div></section>
   <section class="view" id="v-likes" hidden><h2>Likes you</h2><div class="list" id="likesList"></div></section>
@@ -216,7 +219,7 @@ footer a{color:inherit}
   <button data-v="me"><b>☺</b>Me</button>
 </nav>
 
-<footer>Fan parody, not affiliated with Hinge or Nexon. MapleStory assets © Nexon, served by <a href="https://maplestory.io" target="_blank" rel="noopener">maplestory.io</a>. Character lookup by <a href="https://classicrank.com" target="_blank" rel="noopener">ClassicRank</a>.</footer>
+<footer><b>Just a meme, made for fun.</b> Not a real dating service. Fan parody, not affiliated with Hinge or Nexon. MapleStory assets © Nexon, served by <a href="https://maplestory.io" target="_blank" rel="noopener">maplestory.io</a>. Character lookup by <a href="https://classicrank.com" target="_blank" rel="noopener">ClassicRank</a>.</footer>
 
 <div class="scrim" id="likeSheet" hidden><div class="sheet" role="dialog" aria-label="Send a like">
   <h3 id="likeTitle">Like</h3>
@@ -672,6 +675,7 @@ function go(v){
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 $('modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
 $('tixIcon').src=iconURL(TICKET);$('tixIcon').onerror=function(){this.style.display='none'};
+{let seen=false;try{seen=localStorage.getItem('hingestory.meme')==='1'}catch(e){}$('memeBanner').hidden=seen;$('memeOk').onclick=()=>{$('memeBanner').hidden=true;try{localStorage.setItem('hingestory.meme','1')}catch(e){}}}
 updateTix();
 $('deck').innerHTML='<div class="empty"><p class="muted">Loading...</p></div>';
 onAuthStateChanged(auth,async u=>{
