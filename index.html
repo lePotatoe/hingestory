@@ -244,6 +244,7 @@ footer a{color:inherit}
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithCredential,signOut,connectAuthEmulator,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {initializeAppCheck,ReCaptchaEnterpriseProvider} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js';
 import {getFirestore,connectFirestoreEmulator,doc,getDoc,setDoc,deleteDoc,addDoc,collection,query,where,orderBy,limit,getDocs,onSnapshot,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 /* ---------- Firebase ---------- */
@@ -257,10 +258,12 @@ const firebaseConfig={
   appId:'1:588846949664:web:cf0038936993324e76e345'
 };
 const fbApp=initializeApp(firebaseConfig);
-const auth=getAuth(fbApp),db=getFirestore(fbApp);
 // Local testing only: http://localhost:...?emu=1&as=Name talks to the Firebase emulators.
 const QS=new URLSearchParams(location.search);
 const EMU=location.hostname==='localhost'&&QS.has('emu');
+// Spam protection: App Check with reCAPTCHA Enterprise (Fraud Defense). The key ID is public by design.
+if(!EMU){try{initializeAppCheck(fbApp,{provider:new ReCaptchaEnterpriseProvider('6LcmlT8uAAAAAHpGcuK-ESsGYcY6E7sxrsCL3eHc'),isTokenAutoRefreshEnabled:true})}catch(e){console.warn('App Check',e)}}
+const auth=getAuth(fbApp),db=getFirestore(fbApp);
 if(EMU){connectAuthEmulator(auth,'http://localhost:9099',{disableWarnings:true});connectFirestoreEmulator(db,'localhost',8080)}
 
 const MS='https://maplestory.io/api/GMS/83';
