@@ -373,7 +373,7 @@ function renderDeck(){
     const others=PROFILES.filter(available);
     const unseen=others.filter(p=>!seenList().includes(p.uid));
     let h2,msg,btn='',act=null;
-    if(!others.length){h2='No Maplers here yet';msg='Share the link with your guild. New players show up here as soon as they finish their profiles.';btn='Check again';act=async()=>{await loadProfiles();renderDeck()}}
+    if(!others.length){h2='No Maplers here yet';msg='Share the link with your buddies. New players show up here as soon as they finish their profiles.';btn='Check again';act=async()=>{await loadProfiles();renderDeck()}}
     else if(unseen.length){h2='Nobody matches your preferences';msg='Widen your level range, world or jobs to see more Maplers.';btn='Edit preferences';act=()=>{go('me');openStep(5)}}
     else{h2='You\'ve seen everyone in this channel';msg='Change channel to see the people you passed on again.';btn='Change channel';act=async()=>{L.seen[uid()]=[];saveL();await loadProfiles();renderDeck()}}
     $('deck').innerHTML=`<div class="empty">${snail()}<h2>${h2}</h2><p class="muted">${msg}</p><button class="btn" id="cc">${btn}</button></div>`;
