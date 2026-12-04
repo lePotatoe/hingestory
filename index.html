@@ -41,6 +41,7 @@ h2{font-size:28px;line-height:1.1;margin:8px 0 14px;letter-spacing:-.01em}
 .photo{height:340px;background:linear-gradient(#bfe3ff,#e9f6ff 60%,#9fd27c 60%,#7fbf5c);display:flex;align-items:flex-end;justify-content:center;position:relative}
 .photo .ground{position:absolute;left:0;right:0;bottom:0;height:40%;background:repeating-linear-gradient(90deg,transparent 0 22px,rgba(0,0,0,.05) 22px 24px)}
 .photo .heart{z-index:2}
+.photo img.big{height:62%;max-height:none;width:auto}
 .photo img.char{position:relative;z-index:1;margin-bottom:22%;image-rendering:pixelated;max-height:70%;width:auto}
 .photo img.mob{position:absolute;bottom:14%;left:8%;height:56px;image-rendering:pixelated;opacity:.95}
 .photo .town{position:absolute;top:12px;left:12px;background:rgba(255,255,255,.85);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700}
@@ -167,9 +168,15 @@ footer a{color:inherit}
   <section class="view" id="v-matches" hidden><div id="matchesWrap"></div></section>
   <section class="view" id="v-me" hidden>
     <h2>My character</h2>
-    <div class="panel" id="setupPanel">
+    <div class="panel" id="signInPanel" hidden>
+      <h3>Sign in to play</h3>
+      <div class="muted" style="font-size:14px">HingeStory uses your Google account only to keep your profile yours. Other players see your Maple character, never your email.</div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="signInBtn" type="button">Sign in with Google</button></div>
+      <div class="status" id="signInStatus" aria-live="polite"></div>
+    </div>
+    <div class="panel" id="setupPanel" hidden>
       <h3>Find yourself on ClassicRank</h3>
-      <div class="muted" style="font-size:14px">Your profile comes straight from <a href="https://classicrank.com" target="_blank" rel="noopener">ClassicRank</a>: name, level, job, fame, rank and photo. Once you lock it in, it can't be edited.</div>
+      <div class="muted" style="font-size:14px">Your profile comes straight from <a href="https://classicrank.com" target="_blank" rel="noopener">ClassicRank</a>: name, level, job, fame, rank and photo. Once you lock it in, it can't be edited, and nobody else can claim that character.</div>
       <form id="crForm" class="grid2" autocomplete="off">
         <div><label for="ign">IGN</label><input id="ign" maxlength="12" placeholder="e.g. Kazumi"></div>
         <div><label for="world">World</label><select id="world"><option value="windia">Windia</option><option value="zenith">Zenith</option></select></div>
@@ -188,7 +195,7 @@ footer a{color:inherit}
         <div class="muted" style="font-size:14px">Name, level, job and photo come from ClassicRank and are locked. Everything else you can edit.</div>
         <div class="edits" id="edits"></div>
         <div class="status" id="refreshStatus" aria-live="polite"></div>
-        <div class="row" style="margin-top:10px"><button class="btn alt" id="refreshMe" type="button">Refresh stats from ClassicRank</button><button class="btn alt" id="resetAll" type="button">Delete profile and start over</button></div>
+        <div class="row" style="margin-top:10px"><button class="btn alt" id="refreshMe" type="button">Refresh stats from ClassicRank</button><button class="btn alt" id="signOutBtn" type="button">Sign out</button><button class="btn alt" id="resetAll" type="button">Delete my profile</button></div>
       </div>
       <h2 style="font-size:20px">How others see you</h2>
       <div id="mePreview"></div>
@@ -217,8 +224,28 @@ footer a{color:inherit}
 <div class="scrim modal" id="modal" hidden><div class="hearts" id="hearts"></div><div id="modalBody"></div></div>
 <div class="toast" id="toast" hidden></div>
 
-<script>
-{
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithCredential,signOut,connectAuthEmulator} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,connectFirestoreEmulator,doc,getDoc,setDoc,deleteDoc,addDoc,collection,query,where,orderBy,limit,getDocs,onSnapshot,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+/* ---------- Firebase ---------- */
+// This config is public by design: Firebase web apps ship it in the page. Access is controlled by firestore.rules.
+const firebaseConfig={
+  apiKey:'AIzaSyARO__Pu7ehh6HssjoQ0zA4z-FO4StoLKU',
+  authDomain:'hingestory-b77c4.firebaseapp.com',
+  projectId:'hingestory-b77c4',
+  storageBucket:'hingestory-b77c4.firebasestorage.app',
+  messagingSenderId:'588846949664',
+  appId:'1:588846949664:web:cf0038936993324e76e345'
+};
+const fbApp=initializeApp(firebaseConfig);
+const auth=getAuth(fbApp),db=getFirestore(fbApp);
+// Local testing only: http://localhost:...?emu=1&as=Name talks to the Firebase emulators.
+const QS=new URLSearchParams(location.search);
+const EMU=location.hostname==='localhost'&&QS.has('emu');
+if(EMU){connectAuthEmulator(auth,'http://localhost:9099',{disableWarnings:true});connectFirestoreEmulator(db,'localhost',8080)}
+
 const MS='https://maplestory.io/api/GMS/83';
 const CR='https://classicrank.com/api/v1';
 const TICKET=5220000;
@@ -228,17 +255,8 @@ const $=id=>document.getElementById(id);
 /* ---------- sprites ---------- */
 const iconURL=id=>`${MS}/item/${id}/icon`;
 const mobURL=id=>`${MS}/mob/${id}/render/stand`;
-const npcURL=id=>`${MS}/npc/${id}/render/stand`;
-// Two known maplestory.io character formats. If both fail we draw a pixel stand-in.
-function charURLs(look){
-  const ids=[look.skin,look.skin+10000,look.hair,look.face,...look.gear];
-  const a=`${MS}/character/${look.skin}/${[look.hair,look.face,...look.gear].join(',')}/stand1/0?showears=false&resize=2`;
-  const b=`https://maplestory.io/api/character/${ids.map(i=>encodeURIComponent(JSON.stringify({itemId:i,region:'GMS',version:'83'}))).join(',')}/stand1/0?resize=2`;
-  return [a,b];
-}
-function stand(look,color){
-  const c=color||'#f2862a';
-  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 32" shape-rendering="crispEdges"><rect x="7" y="2" width="10" height="4" fill="#5a3a22"/><rect x="7" y="6" width="10" height="8" fill="#f6d2b0"/><rect x="9" y="9" width="2" height="2" fill="#222"/><rect x="13" y="9" width="2" height="2" fill="#222"/><rect x="6" y="14" width="12" height="8" fill="${c}"/><rect x="4" y="15" width="2" height="6" fill="#f6d2b0"/><rect x="18" y="15" width="2" height="6" fill="#f6d2b0"/><rect x="7" y="22" width="10" height="6" fill="#3d5a9e"/><rect x="7" y="28" width="4" height="3" fill="#a33"/><rect x="13" y="28" width="4" height="3" fill="#a33"/></svg>`)}`;
+function stand(){
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 32" width="72" height="96" shape-rendering="crispEdges"><rect x="7" y="2" width="10" height="4" fill="#5a3a22"/><rect x="7" y="6" width="10" height="8" fill="#f6d2b0"/><rect x="9" y="9" width="2" height="2" fill="#222"/><rect x="13" y="9" width="2" height="2" fill="#222"/><rect x="6" y="14" width="12" height="8" fill="#f2862a"/><rect x="4" y="15" width="2" height="6" fill="#f6d2b0"/><rect x="18" y="15" width="2" height="6" fill="#f6d2b0"/><rect x="7" y="22" width="10" height="6" fill="#3d5a9e"/><rect x="7" y="28" width="4" height="3" fill="#a33"/><rect x="13" y="28" width="4" height="3" fill="#a33"/></svg>`)}`;
 }
 // <img> that walks a list of URLs, ending on a fallback.
 function img(urls,fallback,cls,alt){
@@ -253,54 +271,77 @@ window.hsNext=el=>{
   if(el.dataset.fb&&el.src!==el.dataset.fb){el.src=el.dataset.fb;el.dataset.fb='';return}
   el.style.visibility='hidden';
 };
-const itemImg=(id,name)=>img([iconURL(id)],'', '',name);
-const charImg=(look,cls,color)=>img(charURLs(look),stand(look,color),cls,'');
+const photoImg=(m,cls)=>img(m&&m.photo?[m.photo]:[],stand(),cls,m?m.name:'');
 
-/* ---------- data ---------- */
-
-const P=(o)=>o;
-// Other players' profiles. Empty until a shared database is connected.
-const PROFILES=[];
-// Profile setup options
+/* ---------- options ---------- */
 const PLAYTIMES=['Morning grinder','After work','Night owl','Weekend warrior','Always AFK'];
 const INTENTS=['Life partner','Long-term relationship','Long-term, open to short','Short-term, open to long','Short-term fun','Just vibing','Figuring out my goals'];
 const INTERESTS=['Bossing','Party Quests','Jump Quests','Grinding','Questing','Free Market flipping','NX fashion','Scroll gambling','Leeching','Smega spamming','Omok','Pet care','Rare drop hunting','AFK in Henesys'];
 const PROMPTS=['Green flag','Dealbreaker','My most irrational fear','I\'ll fall for you if','Typical Sunday','My love language','Biggest scroll I\'ve ever passed','My Free Market shop sells','The mob I\'d take on a first date','I\'m convinced that','A shower thought','Together we could','My simple pleasures','I go crazy for','Fun fact','Never have I ever','Unusual skills','The way to win me over','My greatest strength','I want someone who'];
 const FAMILIES=['Beginner','Warrior','Magician','Bowman','Thief','Pirate'];
-const REPLIES=['can u carry me through LPQ','lol same','brb mom says dinner','wanna go to henesys pq?','ty for the haste','no ks pls 🙏','do u have a spare elixir','ur so cute even at lvl 1','omg i just leveled','meet me at the FM ch1','i think i love u (mesos)','wanna do kpq later'];
+const WORLD={windia:'Windia',zenith:'Zenith'};
 
-/* ---------- state ---------- */
-const KEY='hingestory.v1';
+/* ---------- local, per-device state (passes, tickets, lookup cache) ---------- */
+const KEY='hingestory.v2';
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
-const DEF={seen:[],matches:[],chats:{},ticketDay:'',tickets:1,me:null,likesYou:[],crCache:{}};
-let S;
-try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=structuredClone(DEF)}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-if(S.ticketDay!==today()){S.ticketDay=today();S.tickets=1;save()}
-const byId=id=>PROFILES.find(p=>p.id===id);
-// Saves from the old editable profile (no ClassicRank link) are dropped.
-if(S.me&&!S.me.world){S.me=null;save()}
-if(S.me&&!S.me.prefs){Object.assign(S.me,{loc:'',play:'',intent:'',interests:[],prompts:[['',''],['',''],['','']],prefs:{min:1,max:200,world:'any',fam:[...FAMILIES]},done:false});save()}
-const photoImg=(m,cls)=>m.photo?img([m.photo],stand(),cls,m.name):img([],stand(),cls,m.name);
-const myImg=cls=>S.me?photoImg(S.me,cls):img([],stand(),cls,'');
-const ready=()=>!!(S.me&&S.me.done);
+const DEF={seen:{},hidden:{},ticketDay:'',tickets:1,crCache:{}};
+let L;
+try{L=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){L=structuredClone(DEF)}
+const saveL=()=>{try{localStorage.setItem(KEY,JSON.stringify(L))}catch(e){}};
+if(L.ticketDay!==today()){L.ticketDay=today();L.tickets=1;saveL()}
+const seenList=()=>(L.seen[uid()]=L.seen[uid()]||[]);
+const hiddenList=()=>(L.hidden[uid()]=L.hidden[uid()]||[]);
 
-function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2400)}
+/* ---------- shared state (from Firestore) ---------- */
+let user=null,me=null,authReady=false;
+let PROFILES=[];            // other players with finished profiles
+let myLikes=new Map();      // uid -> my like doc
+let likesIn=new Map();      // uid -> their like doc to me
+let matches=new Map();      // matchId -> {id, other}
+let matchesLoaded=false,invited=new Set(),unsubs=[],chatUnsub=null,openMatch=null;
+const uid=()=>user?user.uid:'';
+const ready=()=>!!(me&&me.done);
+const profileOf=u=>PROFILES.find(p=>p.uid===u)||null;
+const matchId=(a,b)=>[a,b].sort().join('_');
+const nameKey=(world,name)=>`${world}:${String(name).toLowerCase()}`;
+// Firestore can't hold arrays of arrays, so prompts are stored as [{q,a}].
+const toDoc=p=>({...p,prompts:p.prompts.map(([q,a])=>({q,a}))});
+const fromDoc=d=>({...d,prompts:(d.prompts||[]).map(x=>[x.q,x.a])});
+
+function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)}
+const fail=(e,what)=>{console.error(what,e);toast(`Couldn't ${what}. Check your connection and try again.`)};
+
+async function loadProfiles(){
+  if(!user)return;
+  try{
+    const snap=await getDocs(query(collection(db,'profiles'),where('done','==',true),limit(500)));
+    PROFILES=snap.docs.map(d=>fromDoc(d.data())).filter(p=>p.uid!==uid());
+  }catch(e){fail(e,'load players')}
+}
+async function saveMe(){
+  me.updatedAt=serverTimestamp();
+  await setDoc(doc(db,'profiles',uid()),toDoc(me));
+}
 
 /* ---------- discover ---------- */
-let cur=null;
+let cur=null,focusUid=null;
 function fits(p){
-  const f=S.me&&S.me.prefs;if(!f)return true;
-  return p.lvl>=f.min&&p.lvl<=f.max&&(f.world==='any'||p.world===f.world)&&f.fam.includes(p.family);
+  const f=me&&me.prefs;if(!f)return true;
+  return (p.lvl??0)>=f.min&&(p.lvl??0)<=f.max&&(f.world==='any'||p.world===f.world)&&f.fam.includes(p.family||'Beginner');
 }
+const matchedWith=u=>matches.has(matchId(uid(),u));
+const available=p=>!myLikes.has(p.uid)&&!matchedWith(p.uid)&&!hiddenList().includes(p.uid);
 function next(){
-  return PROFILES.find(p=>!S.seen.includes(p.id)&&fits(p));
+  if(focusUid){const f=profileOf(focusUid);focusUid=null;if(f&&available(f))return f}
+  const pool=PROFILES.filter(p=>available(p)&&!seenList().includes(p.uid)&&fits(p));
+  // People who already liked you come first, ticket senders first of all.
+  const score=p=>{const l=likesIn.get(p.uid);return l?(l.rose?2:1):0};
+  return pool.sort((a,b)=>score(b)-score(a))[0]||null;
 }
-// One card layout for sample profiles and your own preview.
 function cardHTML(p,likeable,visual){
   const h=what=>likeable?`<button class="heart" data-like="${what}" aria-label="Like this">♥</button>`:'';
   const pr=i=>p.prompts[i]?`<div class="block prompt"><p>${esc(p.prompts[i][0])}</p><q>${esc(p.prompts[i][1])}</q>${h('prompt:'+i)}</div>`:'';
-  return `<div class="name"><h1>${esc(p.name)}</h1><span class="muted">${esc((p.world||'').replace(/^./,c=>c.toUpperCase()))}</span></div>
+  return `<div class="name"><h1>${esc(p.name)}</h1><span class="muted">${esc(WORLD[p.world]||'')}</span></div>
   <div class="block">
     <div class="photo"><div class="ground"></div>${p.loc?`<span class="town">📍 ${esc(p.loc)}</span>`:''}${visual}${h('photo')}</div>
     <div class="stats"><div><small>Level</small><b>${esc(p.lvl??'?')}</b></div><div><small>Job</small><b>${esc(p.job)}</b></div>${p.loc?`<div><small>Location</small><b>${esc(p.loc)}</b></div>`:''}<div><small>Playtime</small><b>${esc(p.play||'?')}</b></div></div>
@@ -310,34 +351,36 @@ function cardHTML(p,likeable,visual){
   ${pr(1)}
   ${pr(2)}`;
 }
+const snail=()=>img([mobURL(100100)],'','', 'Snail');
 function renderDeck(){
   if(!ready()){cur=null;$('passBtn').hidden=true;needProfile($('deck'));return}
   cur=next();
   $('passBtn').hidden=!cur||$('v-discover').hidden;
-  if(!cur&&!PROFILES.length){
-    $('deck').innerHTML=`<div class="empty">${img([mobURL(100100)],'','', 'Snail')}<h2>No Maplers here yet</h2><p class="muted">Other players will show up here once they make profiles.</p></div>`;
-    return;
-  }
   if(!cur){
-    const any=PROFILES.some(p=>!S.seen.includes(p.id));
-    $('deck').innerHTML=`<div class="empty">${img([mobURL(100100)],'','', 'Snail')}<h2>${any?'Nobody matches your preferences':'You\'ve seen everyone in this channel'}</h2><p class="muted">${any?'Widen your level range, world or jobs to see more Maplers.':'Change channel to see them again.'}</p><button class="btn" id="cc">${any?'Edit preferences':'Change channel'}</button></div>`;
-    $('cc').onclick=any?()=>{go('me');openStep(5)}:()=>{S.seen=S.seen.filter(id=>S.matches.includes(id));save();renderDeck()};
+    const others=PROFILES.filter(available);
+    const unseen=others.filter(p=>!seenList().includes(p.uid));
+    let h2,msg,btn='',act=null;
+    if(!others.length){h2='No Maplers here yet';msg='Share the link with your guild. New players show up here as soon as they finish their profiles.';btn='Check again';act=async()=>{await loadProfiles();renderDeck()}}
+    else if(unseen.length){h2='Nobody matches your preferences';msg='Widen your level range, world or jobs to see more Maplers.';btn='Edit preferences';act=()=>{go('me');openStep(5)}}
+    else{h2='You\'ve seen everyone in this channel';msg='Change channel to see the people you passed on again.';btn='Change channel';act=async()=>{L.seen[uid()]=[];saveL();await loadProfiles();renderDeck()}}
+    $('deck').innerHTML=`<div class="empty">${snail()}<h2>${h2}</h2><p class="muted">${msg}</p><button class="btn" id="cc">${btn}</button></div>`;
+    $('cc').onclick=act;
     return;
   }
-  const p=cur,rare=false;
-  $('deck').innerHTML=`<article id="card" class="${rare?'rareglow':''}" style="border-radius:14px">${rare?'<div class="rarebadge" style="position:static;display:inline-block;margin-bottom:8px">Rare drop! They sent you a Gachapon Ticket</div>':''}${cardHTML(p,true,img([mobURL(p.mob)],'','mob','')+charImg(p.look,'char',p.color))}</article>`;
+  const p=cur,l=likesIn.get(p.uid),rare=!!(l&&l.rose);
+  $('deck').innerHTML=`<article id="card" class="${rare?'rareglow':''}" style="border-radius:14px">${l?`<div class="rarebadge" style="position:static;display:inline-block;margin-bottom:8px;${rare?'':'background:var(--maple)'}">${rare?'Rare drop! They sent you a Gachapon Ticket':'They already liked you'}</div>`:''}${l&&l.quote?`<div class="panel" style="margin-bottom:12px"><small class="muted">They liked</small><div style="font-weight:700">${esc(l.quote)}</div>${l.msg?`<div>"${esc(l.msg)}"</div>`:''}</div>`:''}${cardHTML(p,true,photoImg(p,'char big'))}</article>`;
   $('deck').querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>openLike(b.dataset.like));
 }
 function quoteFor(what){
   const p=cur;
   if(what==='photo')return `Their look (${p.job}, Lv. ${p.lvl})`;
-  if(what==='vitals')return `Looking for ${p.intent}, into ${p.interests.join(', ')}`;
+  if(what==='vitals')return `Looking for ${p.intent}, into ${(p.interests||[]).join(', ')}`;
   const i=+what.split(':')[1];return `${p.prompts[i][0]}: "${p.prompts[i][1]}"`;
 }
 let likeWhat='';
 function openLike(what){
   likeWhat=what;$('likeTitle').textContent=`Like ${cur.name}`;$('likeQuote').textContent=quoteFor(what);$('likeMsg').value='';
-  $('sendRose').disabled=S.tickets<1;$('sendRose').textContent=S.tickets<1?'No tickets left today':'Send Gachapon Ticket';
+  $('sendRose').disabled=L.tickets<1;$('sendRose').textContent=L.tickets<1?'No tickets left today':'Send Gachapon Ticket';
   $('likeSheet').hidden=false;setTimeout(()=>$('likeMsg').focus(),50);
 }
 $('cancelLike').onclick=()=>$('likeSheet').hidden=true;
@@ -347,91 +390,148 @@ function swipe(dir,after){
   c.classList.add(dir>0?'out-right':'out-left');window.scrollTo({top:0,behavior:'smooth'});
   setTimeout(after,330);
 }
-function like(rose){
-  const p=cur,msg=$('likeMsg').value.trim(),q=quoteFor(likeWhat);
-  $('likeSheet').hidden=true;
-  if(rose){S.tickets--;updateTix()}
-  S.seen.push(p.id);
-  const opener=[{who:'me',t:`♥ ${q}`}];if(msg)opener.push({who:'me',t:msg});
-  if(p.back||rose||S.likesYou.includes(p.id)){
-    S.matches.push(p.id);S.chats[p.id]=opener;S.likesYou=S.likesYou.filter(x=>x!==p.id);save();
-    swipe(1,()=>{renderDeck();partyInvite(p)});
-  }else{save();swipe(1,()=>{renderDeck();toast(rose?'Ticket sent. Rare drop incoming...':'Like sent!')})}
+async function like(rose){
+  const p=cur,msg=$('likeMsg').value.trim().slice(0,120),quote=quoteFor(likeWhat).slice(0,300);
+  $('likeSheet').hidden=true;$('sendLike').disabled=$('sendRose').disabled=true;
+  try{
+    const data={from:uid(),to:p.uid,quote,msg,rose:!!rose,at:serverTimestamp()};
+    await setDoc(doc(db,'likes',`${uid()}_${p.uid}`),data);
+    myLikes.set(p.uid,data);
+    if(rose){L.tickets--;saveL();updateTix()}
+    const back=await getDoc(doc(db,'likes',`${p.uid}_${uid()}`));
+    if(back.exists()){
+      const id=matchId(uid(),p.uid);
+      try{await setDoc(doc(db,'matches',id),{users:[uid(),p.uid].sort(),at:serverTimestamp()})}catch(e){/* already created by them */}
+      const opener=`♥ ${quote}${msg?` "${msg}"`:''}`.slice(0,300);
+      try{await addDoc(collection(db,'matches',id,'messages'),{from:uid(),t:opener,at:serverTimestamp()})}catch(e){}
+      invited.add(id);swipe(1,()=>{renderDeck();partyInvite(p,id)});
+    }else swipe(1,()=>{renderDeck();toast(rose?'Ticket sent. Rare drop incoming...':'Like sent!')});
+  }catch(e){fail(e,'send that like')}
+  finally{$('sendLike').disabled=false;$('sendRose').disabled=L.tickets<1}
 }
 $('sendLike').onclick=()=>like(false);
 $('sendRose').onclick=()=>like(true);
-$('passBtn').onclick=()=>{if(!cur)return;S.seen.push(cur.id);S.likesYou=S.likesYou.filter(x=>x!==cur.id);save();swipe(-1,renderDeck)};
+$('passBtn').onclick=()=>{if(!cur)return;seenList().push(cur.uid);saveL();swipe(-1,renderDeck)};
 
 /* ---------- modals ---------- */
-function showModal(html,cls){
-  $('modalBody').innerHTML=html;$('modal').hidden=false;
-  const h=$('hearts');h.innerHTML='';
-}
-const closeModal=()=>{$('modal').hidden=true;$('hearts').innerHTML=''};
-function partyInvite(p){
-  showModal(`<div class="invite"><div class="bar px">Party Invitation</div><div class="duo">${myImg('')}${charImg(p.look,'',p.color)}</div><h3>${esc(p.name)} has invited you to a party!</h3><div class="row" style="justify-content:center"><button class="btn" id="acc">Accept</button><button class="btn alt" id="dec">Decline</button></div></div>`);
-  $('acc').onclick=()=>{closeModal();go('matches');openChat(p.id)};
-  $('dec').onclick=()=>{closeModal();unmatch(p.id,true)};
+function showModal(html){$('modalBody').innerHTML=html;$('modal').hidden=false}
+const closeModal=()=>{$('modal').hidden=true};
+function partyInvite(p,id){
+  showModal(`<div class="invite"><div class="bar px">Party Invitation</div><div class="duo">${photoImg(me,'')}${photoImg(p,'')}</div><h3>${esc(p.name)} has invited you to a party!</h3><div class="row" style="justify-content:center"><button class="btn" id="acc">Accept</button><button class="btn alt" id="dec">Decline</button></div></div>`);
+  $('acc').onclick=()=>{closeModal();go('matches');openChat(id)};
+  $('dec').onclick=()=>{closeModal();unmatch(id)};
 }
 
 /* ---------- likes you ---------- */
-function renderLikes(){
-  if(!ready()){$('likesDot').hidden=true;needProfile($('likesList'));return}
-  const l=S.likesYou.map(byId).filter(p=>p&&!S.matches.includes(p.id));
-  $('likesDot').hidden=!l.length;$('likesDot').textContent=l.length;
-  $('likesList').innerHTML=l.length?l.map(p=>`<button class="li" data-p="${p.id}"><span class="av">${charImg(p.look,'',p.color)}</span><span><b>${esc(p.name)}</b><small>Liked your profile · Lv. ${p.lvl} ${esc(p.job)}</small></span><span class="go">›</span></button>`).join('')
+function pendingLikes(){
+  return [...likesIn.values()].filter(l=>!matchedWith(l.from)&&!hiddenList().includes(l.from)&&!myLikes.has(l.from)).sort((a,b)=>(b.rose?1:0)-(a.rose?1:0));
+}
+async function renderLikes(){
+  const list=pendingLikes();
+  $('likesDot').hidden=!ready()||!list.length;$('likesDot').textContent=list.length;
+  if($('v-likes').hidden)return;
+  if(!ready()){needProfile($('likesList'));return}
+  for(const l of list)if(!profileOf(l.from)){try{const d=await getDoc(doc(db,'profiles',l.from));if(d.exists())PROFILES.push(fromDoc(d.data()))}catch(e){}}
+  const rows=list.map(l=>[l,profileOf(l.from)]).filter(([,p])=>p);
+  $('likesList').innerHTML=rows.length?rows.map(([l,p])=>`<button class="li" data-p="${esc(p.uid)}"><span class="av">${photoImg(p,'')}</span><span><b>${esc(p.name)}</b><small>${l.rose?'Sent you a Gachapon Ticket':'Liked your profile'} · Lv. ${esc(p.lvl)} ${esc(p.job)}</small></span><span class="go">›</span></button>`).join('')
     :`<div class="empty"><p class="muted">No new likes yet. Go hand out some Haste.</p></div>`;
-  $('likesList').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
-    const p=byId(b.dataset.p);S.seen=S.seen.filter(x=>x!==p.id);save();
-    // put this profile next in the deck
-    PROFILES.splice(PROFILES.indexOf(p),1);PROFILES.unshift(p);go('discover');
-  });
+  $('likesList').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{focusUid=b.dataset.p;go('discover')});
 }
 
 /* ---------- matches + chat ---------- */
-function renderMatches(){
+async function partnerOf(m){
+  let p=profileOf(m.other);
+  if(!p){try{const d=await getDoc(doc(db,'profiles',m.other));if(d.exists()){p=fromDoc(d.data());PROFILES.push(p)}}catch(e){}}
+  return p||{uid:m.other,name:'A former Mapler',prompts:[],photo:''};
+}
+async function renderMatches(){
+  if(openMatch)return;
   if(!ready()){needProfile($('matchesWrap'));return}
-  const m=S.matches.map(byId).filter(Boolean);
-  $('matchesWrap').innerHTML=`<h2>Your party</h2><div class="list">${m.length?m.map(p=>{const c=S.chats[p.id]||[];const last=c[c.length-1];return `<button class="li" data-c="${p.id}"><span class="av">${charImg(p.look,'',p.color)}</span><span><b>${esc(p.name)}</b><small>${esc(last?last.t:'Say hi!')}</small></span><span class="go">›</span></button>`}).join(''):'<div class="empty"><p class="muted">No party members yet. Like someone on Discover.</p></div>'}</div>`;
+  const ms=[...matches.values()];
+  const rows=await Promise.all(ms.map(async m=>[m,await partnerOf(m)]));
+  if(openMatch||$('v-matches').hidden)return;
+  $('matchesWrap').innerHTML=`<h2>Your party</h2><div class="list">${rows.length?rows.map(([m,p])=>`<button class="li" data-c="${esc(m.id)}"><span class="av">${photoImg(p,'')}</span><span><b>${esc(p.name)}</b><small>Lv. ${esc(p.lvl??'?')} ${esc(p.job||'')} · Tap to chat</small></span><span class="go">›</span></button>`).join(''):'<div class="empty"><p class="muted">No party members yet. Like someone on Discover.</p></div>'}</div>`;
   $('matchesWrap').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>openChat(b.dataset.c));
 }
-function openChat(id){
-  const p=byId(id);if(!p)return;const c=S.chats[id]=S.chats[id]||[];
-  $('matchesWrap').innerHTML=`<div class="chathead"><button class="back" id="back" aria-label="Back">‹</button><span class="li" style="padding:0;background:none"><span class="av" style="width:44px;height:44px">${charImg(p.look,'',p.color)}</span><b>${esc(p.name)}</b></span><div class="acts"><button class="btn alt" id="unm">Unmatch</button></div></div>
-  <div class="chatbox" id="cb">${c.map(l=>`<div class="ln ${l.who==='me'?'me':l.who==='sys'?'sys':'party-ln'}">${l.who==='sys'?'':esc(l.who==='me'?S.me.name:p.name)+' : '}${esc(l.t)}</div>`).join('')||'<div class="ln sys">You are now in a party with '+esc(p.name)+'.</div>'}</div>
-  <form class="compose" id="cf"><input id="ct" maxlength="120" placeholder="Party chat..." autocomplete="off"><button class="btn">Send</button></form>`;
-  const cb=$('cb');cb.scrollTop=cb.scrollHeight;
-  $('back').onclick=renderMatches;
-  $('unm').onclick=()=>unmatch(id);
-  $('cf').onsubmit=e=>{e.preventDefault();const t=$('ct').value.trim();if(!t)return;c.push({who:'me',t});save();openChat(id);
-    setTimeout(()=>{if(!S.matches.includes(id))return;c.push({who:'them',t:REPLIES[(c.length*7+id.length)%REPLIES.length]});save();if(!$('v-matches').hidden&&$('cb'))openChat(id)},900)};
+function closeChat(){if(chatUnsub){chatUnsub();chatUnsub=null}openMatch=null}
+async function openChat(id){
+  const m=matches.get(id);if(!m){toast('That party has ended.');return}
+  closeChat();openMatch=id;
+  const p=await partnerOf(m);
+  $('matchesWrap').innerHTML=`<div class="chathead"><button class="back" id="back" aria-label="Back">‹</button><span class="li" style="padding:0;background:none"><span class="av" style="width:44px;height:44px">${photoImg(p,'')}</span><b>${esc(p.name)}</b></span><div class="acts"><button class="btn alt" id="unm">Unmatch</button><button class="btn alt" id="rep">Report</button></div></div>
+  <div class="chatbox" id="cb"><div class="ln sys">You are now in a party with ${esc(p.name)}.</div></div>
+  <form class="compose" id="cf"><input id="ct" maxlength="300" placeholder="Party chat..." autocomplete="off"><button class="btn">Send</button></form>`;
+  $('back').onclick=()=>{closeChat();renderMatches()};
+  $('unm').onclick=()=>armed($('unm'),'Tap again to unmatch',()=>unmatch(id));
+  $('rep').onclick=()=>armed($('rep'),'Tap again: report and unmatch',async()=>{
+    try{await addDoc(collection(db,'reports'),{by:uid(),uid:m.other,name:p.name,at:serverTimestamp()})}catch(e){fail(e,'send the report');return}
+    await unmatch(id);toast('Thanks. We\'ll take a look, and you won\'t see them again.');
+  });
+  $('cf').onsubmit=async e=>{
+    e.preventDefault();const t=$('ct').value.trim().slice(0,300);if(!t)return;$('ct').value='';
+    try{await addDoc(collection(db,'matches',id,'messages'),{from:uid(),t,at:serverTimestamp()})}catch(err){fail(err,'send that message');$('ct').value=t}
+  };
+  chatUnsub=onSnapshot(query(collection(db,'matches',id,'messages'),orderBy('at')),snap=>{
+    const cb=$('cb');if(!cb||openMatch!==id)return;
+    cb.innerHTML=`<div class="ln sys">You are now in a party with ${esc(p.name)}.</div>`+snap.docs.map(d=>{const x=d.data(),mine=x.from===uid();return `<div class="ln ${mine?'me':'party-ln'}">${esc(mine?me.name:p.name)} : ${esc(x.t)}</div>`}).join('');
+    cb.scrollTop=cb.scrollHeight;
+  },e=>{if(openMatch===id)console.warn('chat closed',e)});
 }
-function unmatch(id,silent){
-  const p=byId(id);S.matches=S.matches.filter(x=>x!==id);delete S.chats[id];save();
-  if(!silent){renderMatches();toast(`${p.name} has left the party.`)}
-  else toast(`${p.name} has left the party.`);
+function armed(b,label,fn){
+  if(b.dataset.armed){delete b.dataset.armed;fn();return}
+  const old=b.textContent;b.dataset.armed=1;b.textContent=label;setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=old}},3500);
 }
+async function unmatch(id){
+  const m=matches.get(id);if(!m)return;
+  hiddenList().push(m.other);saveL();
+  try{await deleteDoc(doc(db,'matches',id))}catch(e){fail(e,'unmatch');return}
+  try{await deleteDoc(doc(db,'likes',`${uid()}_${m.other}`))}catch(e){}
+  // The matches listener removes it and shows "[Name] has left the party."
+}
+
+/* ---------- live listeners ---------- */
+function stopListeners(){unsubs.forEach(u=>u());unsubs=[];closeChat()}
+function startListeners(){
+  stopListeners();
+  unsubs.push(onSnapshot(query(collection(db,'likes'),where('from','==',uid())),s=>{myLikes=new Map(s.docs.map(d=>[d.data().to,d.data()]))},e=>console.warn(e)));
+  unsubs.push(onSnapshot(query(collection(db,'likes'),where('to','==',uid())),s=>{likesIn=new Map(s.docs.map(d=>[d.data().from,d.data()]));renderLikes()},e=>console.warn(e)));
+  matchesLoaded=false;
+  unsubs.push(onSnapshot(query(collection(db,'matches'),where('users','array-contains',uid())),async s=>{
+    const next=new Map(s.docs.map(d=>{const u=d.data().users;return [d.id,{id:d.id,other:u[0]===uid()?u[1]:u[0]}]}));
+    const prev=matches;matches=next;
+    if(matchesLoaded){
+      for(const [id,m] of prev)if(!next.has(id)){
+        const p=await partnerOf(m);toast(`${p.name} has left the party.`);
+        if(openMatch===id){closeChat();renderMatches()}
+      }
+      for(const [id,m] of next)if(!prev.has(id)&&!invited.has(id)){invited.add(id);const p=await partnerOf(m);partyInvite(p,id)}
+    }
+    matchesLoaded=true;
+    if(!$('v-matches').hidden&&!openMatch)renderMatches();
+    renderLikes();
+  },e=>console.warn(e)));
+}
+
 /* ---------- me + ClassicRank ---------- */
-// The player profile only ever comes from ClassicRank and can't be edited by hand.
-const WORLD={windia:'Windia',zenith:'Zenith'};
-const fromCR=(d,world)=>({name:d.name,lvl:d.level??null,job:d.job||d.family||'Unknown',tier:d.job_tier_label||'',fame:d.fame??null,rank:d.overall_rank??null,world:d.world||world,photo:d.photo||'',url:d.profile_url||'https://classicrank.com'});
+// Name, level, job and photo only ever come from ClassicRank and can't be edited by hand.
+const fromCR=(d,world)=>({name:d.name,lvl:d.level??null,job:d.job||d.family||'Unknown',tier:d.job_tier_label||'',family:d.family||'Beginner',fame:d.fame??null,rank:d.overall_rank??null,world:d.world||world,photo:d.photo||'',url:d.profile_url||'https://classicrank.com'});
 const summary=m=>`<b style="font-size:20px">${esc(m.name)}</b><div class="muted">Lv. ${esc(m.lvl??'?')} ${esc(m.job)}${m.tier?' ('+esc(m.tier)+')':''}<br>${esc(WORLD[m.world]||m.world)} · Fame ${esc(m.fame??'?')} · #${esc(m.rank??'?')} in world</div><div style="font-size:13px;margin-top:4px"><a href="${esc(m.url)}" target="_blank" rel="noopener">View on ClassicRank</a></div>`;
 let pending=null;
 const STEPS=['Location','Playtime','Looking for','Interests','Prompts','Preferences'];
 let step=null,editing=false,draft=null;
 const newProf=()=>({loc:'',play:'',intent:'',interests:[],prompts:[['',''],['',''],['','']],prefs:{min:1,max:200,world:'any',fam:[...FAMILIES]}});
 function renderMe(){
-  $('setupPanel').hidden=!!S.me;$('wizard').hidden=!S.me||step===null;$('profileView').hidden=!S.me||step!==null;
-  if(!S.me){$('found').hidden=!pending;if(pending){$('foundPic').innerHTML=photoImg(pending,'');$('foundSummary').innerHTML=summary(pending)}return}
+  const signedIn=!!user;
+  $('signInPanel').hidden=!authReady||signedIn;
+  $('setupPanel').hidden=!signedIn||!!me;$('wizard').hidden=!me||step===null;$('profileView').hidden=!me||step!==null;
+  if(!signedIn)return;
+  if(!me){$('found').hidden=!pending;if(pending){$('foundPic').innerHTML=photoImg(pending,'');$('foundSummary').innerHTML=summary(pending)}return}
   if(step!==null){renderStep();return}
   $('edits').innerHTML=STEPS.map((t,i)=>`<button data-step="${i}">Edit ${esc(t.toLowerCase())}</button>`).join('');
   $('edits').querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>openStep(+b.dataset.step));
-  $('mePreview').innerHTML=cardHTML(meCard(),false,myImg('char'));
+  $('mePreview').innerHTML=cardHTML(me,false,photoImg(me,'char big'));
 }
-function meCard(){
-  const m=S.me;return{name:m.name,lvl:m.lvl,job:m.job,world:m.world,loc:m.loc,play:m.play,intent:m.intent,interests:m.interests,prompts:m.prompts};
-}
-function openStep(i){editing=!!S.me.done;step=i;draft=JSON.parse(JSON.stringify({loc:S.me.loc,play:S.me.play,intent:S.me.intent,interests:S.me.interests,prompts:S.me.prompts,prefs:S.me.prefs}));renderMe();window.scrollTo(0,0)}
+function openStep(i){editing=!!me.done;step=i;draft=JSON.parse(JSON.stringify({loc:me.loc,play:me.play,intent:me.intent,interests:me.interests,prompts:me.prompts,prefs:me.prefs}));renderMe();window.scrollTo(0,0)}
 function stepOK(){
   const d=draft;
   return [true,!!d.play,!!d.intent,d.interests.length>0,d.prompts.every(([q,a])=>q&&a.trim()),d.prefs.min<=d.prefs.max&&d.prefs.fam.length>0][step];
@@ -460,13 +560,15 @@ function renderStep(){
     $('pworld').onchange=e=>{d.prefs.world=e.target.value};
     w.querySelectorAll('[data-fam]').forEach(c=>c.onchange=()=>{d.prefs.fam=FAMILIES.filter(f=>w.querySelector(`[data-fam="${f}"]`).checked);refresh()});
   }
-  $('stepNext').onclick=()=>{
-    if(!stepOK())return;d.loc=d.loc.trim();d.prompts=d.prompts.map(([q,a])=>[q,a.trim()]);
-    Object.assign(S.me,JSON.parse(JSON.stringify(d)));save();
-    if(last){const first=!S.me.done;S.me.done=true;save();step=null;renderMe();toast(first?'Profile done! Go find your party.':'Saved');return}
+  const commit=async()=>{d.loc=d.loc.trim().slice(0,40);d.prompts=d.prompts.map(([q,a])=>[q,a.trim().slice(0,150)]);Object.assign(me,JSON.parse(JSON.stringify(d)));await saveMe()};
+  $('stepNext').onclick=async()=>{
+    if(!stepOK())return;$('stepNext').disabled=true;
+    const first=!me.done;if(last)me.done=true;
+    try{await commit()}catch(e){if(first&&last)me.done=false;fail(e,'save your profile');$('stepNext').disabled=false;return}
+    if(last){step=null;renderMe();toast(first?'Profile done! Go find your party.':'Saved');if(first){await loadProfiles()}return}
     step++;renderStep();window.scrollTo(0,0);
   };
-  if($('stepBack'))$('stepBack').onclick=()=>{Object.assign(S.me,JSON.parse(JSON.stringify(d)));save();step--;openStep(step)};
+  if($('stepBack'))$('stepBack').onclick=()=>{Object.assign(me,JSON.parse(JSON.stringify(d)));openStep(step-1)};
   if($('stepCancel'))$('stepCancel').onclick=()=>{step=null;renderMe()};
 }
 // Public (no key) ClassicRank: 30 requests/min per IP. We cache by name+world and allow one lookup every 3 s.
@@ -474,7 +576,7 @@ let lastCR=0;
 async function lookup(ign,world,st){
   st.className='status';
   const key=(world+':'+ign).toLowerCase();
-  const c=S.crCache[key];if(c&&Date.now()-c.at<60e3)return c.data;
+  const c=L.crCache[key];if(c&&Date.now()-c.at<60e3)return c.data;
   const wait=3000-(Date.now()-lastCR);if(wait>0){st.textContent=`Easy there, try again in ${Math.ceil(wait/1000)}s.`;return null}
   lastCR=Date.now();st.textContent='Searching ClassicRank...';
   try{
@@ -482,7 +584,7 @@ async function lookup(ign,world,st){
     if(r.status===404){st.className='status err';st.textContent=`No character named ${ign} on ${WORLD[world]}. Check the spelling or try the other world.`;return null}
     if(r.status===429||r.status===503){st.className='status err';st.textContent=`ClassicRank is busy. Try again in ${r.headers.get('Retry-After')||30}s.`;return null}
     if(!r.ok)throw new Error('HTTP '+r.status);
-    const data=(await r.json()).data;S.crCache[key]={at:Date.now(),data};save();st.textContent='';return data;
+    const data=(await r.json()).data;L.crCache[key]={at:Date.now(),data};saveL();st.textContent='';return data;
   }catch(err){st.className='status err';st.textContent=`Couldn't reach ClassicRank (${err.message||err}). Try again in a moment.`;return null}
 }
 $('crForm').onsubmit=async e=>{
@@ -493,33 +595,79 @@ $('crForm').onsubmit=async e=>{
   pending=d?fromCR(d,world):null;renderMe();
 };
 $('notMe').onclick=()=>{pending=null;$('ign').value='';renderMe();$('ign').focus()};
-$('lockBtn').onclick=()=>{if(!pending)return;S.me=Object.assign(pending,newProf(),{done:false});pending=null;save();openStep(0);toast(`Welcome to HingeStory, ${S.me.name}!`)};
+// Claim the character: one Google account per IGN, first come first served.
+$('lockBtn').onclick=async()=>{
+  if(!pending)return;const st=$('crStatus'),key=nameKey(pending.world,pending.name);$('lockBtn').disabled=true;
+  try{
+    const taken=await runTransaction(db,async tx=>{
+      const ref=doc(db,'names',key),cur=await tx.get(ref);
+      if(cur.exists()&&cur.data().uid!==uid())return true;
+      if(!cur.exists())tx.set(ref,{uid:uid()});
+      return false;
+    });
+    if(taken){st.className='status err';st.textContent=`${pending.name} is already claimed by another player. If it's really yours, message the HingeStory admin.`;return}
+    me=Object.assign({uid:uid(),nameKey:key},pending,newProf(),{done:false});
+    await saveMe();pending=null;openStep(0);toast(`Welcome to HingeStory, ${me.name}!`);
+  }catch(e){fail(e,'claim that character')}
+  finally{$('lockBtn').disabled=false}
+};
 $('refreshMe').onclick=async()=>{
   const st=$('refreshStatus'),btn=$('refreshMe');btn.disabled=true;
-  const d=await lookup(S.me.name,S.me.world,st);btn.disabled=false;
-  if(d){Object.assign(S.me,fromCR(d,S.me.world));save();renderMe();$('refreshStatus').textContent='Stats updated.'}
+  const d=await lookup(me.name,me.world,st);btn.disabled=false;
+  if(d){const f=fromCR(d,me.world);delete f.name;delete f.world;Object.assign(me,f);try{await saveMe();renderMe();st.textContent='Stats updated.'}catch(e){fail(e,'save your stats')}}
 };
-$('resetAll').onclick=()=>{
-  const b=$('resetAll');
-  if(b.dataset.armed){S=structuredClone(DEF);pending=null;step=null;save();renderMe();renderLikes();updateTix();b.textContent='Delete profile and start over';delete b.dataset.armed;toast('Profile deleted');return}
-  b.dataset.armed=1;b.textContent='Tap again: this deletes your matches too';setTimeout(()=>{delete b.dataset.armed;b.textContent='Delete profile and start over'},4000);
+$('signOutBtn').onclick=()=>signOut(auth);
+$('resetAll').onclick=()=>armed($('resetAll'),'Tap again: this deletes your profile and matches',async()=>{
+  try{
+    for(const id of matches.keys())await deleteDoc(doc(db,'matches',id)).catch(()=>{});
+    const mine=await getDocs(query(collection(db,'likes'),where('from','==',uid())));
+    for(const d of mine.docs)await deleteDoc(d.ref).catch(()=>{});
+    await deleteDoc(doc(db,'profiles',uid()));
+    await deleteDoc(doc(db,'names',me.nameKey)).catch(()=>{});
+    me=null;step=null;toast('Profile deleted');await signOut(auth);
+  }catch(e){fail(e,'delete your profile')}
+});
+$('signInBtn').onclick=async()=>{
+  const st=$('signInStatus');st.className='status';st.textContent='';
+  try{
+    if(EMU){const n=QS.get('as')||'tester';await signInWithCredential(auth,GoogleAuthProvider.credential(JSON.stringify({sub:n,email:`${n}@example.com`,email_verified:true})))}
+    else await signInWithPopup(auth,new GoogleAuthProvider());
+  }catch(e){if(e.code==='auth/popup-closed-by-user')return;st.className='status err';st.textContent=e.code==='auth/unauthorized-domain'?'This site isn\'t on the Firebase authorized domains list yet.':`Sign-in failed (${e.code||e.message}).`}
 };
-const needProfile=el=>{const started=!!S.me;el.innerHTML=`<div class="empty"><h2>${started?'Finish your profile first':'Set up your player profile first'}</h2><p class="muted">${started?'A few quick questions so other Maplers know what you\'re about.':'Look yourself up on ClassicRank so other Maplers know who you are.'}</p><button class="btn" data-goto-me>${started?'Continue setup':'Find my character'}</button></div>`;el.querySelector('[data-goto-me]').onclick=()=>{go('me');if(started)openStep(step??0)}};
+function needProfile(el){
+  const signed=!!user,started=!!me;
+  const [h,p,b]=!signed?['Sign in to start','Sign in, then find your character on ClassicRank.','Sign in']:started?['Finish your profile first','A few quick questions so other Maplers know what you\'re about.','Continue setup']:['Set up your player profile first','Look yourself up on ClassicRank so other Maplers know who you are.','Find my character'];
+  el.innerHTML=`<div class="empty"><h2>${h}</h2><p class="muted">${p}</p><button class="btn" data-goto-me>${b}</button></div>`;
+  el.querySelector('[data-goto-me]').onclick=()=>{go('me');if(started)openStep(step??0)};
+}
 
 /* ---------- nav ---------- */
-function updateTix(){$('tixCount').textContent=S.tickets}
+let view='discover';
+function updateTix(){$('tixCount').textContent=L.tickets}
 function go(v){
+  if(v!=='matches')closeChat();
+  view=v;
   document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  $('passBtn').hidden=v!=='discover'||!cur;
+  $('passBtn').hidden=true;
   if(v==='discover')renderDeck();if(v==='likes')renderLikes();if(v==='matches')renderMatches();if(v==='me')renderMe();
   window.scrollTo(0,0);
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 $('modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
 $('tixIcon').src=iconURL(TICKET);$('tixIcon').onerror=function(){this.style.display='none'};
-updateTix();renderLikes();go('discover');
-}
+updateTix();
+$('deck').innerHTML='<div class="empty"><p class="muted">Loading...</p></div>';
+onAuthStateChanged(auth,async u=>{
+  user=u;authReady=true;me=null;pending=null;step=null;PROFILES=[];myLikes=new Map();likesIn=new Map();matches=new Map();invited=new Set();
+  stopListeners();
+  if(u){
+    try{const d=await getDoc(doc(db,'profiles',u.uid));me=d.exists()?fromDoc(d.data()):null}catch(e){fail(e,'load your profile')}
+    startListeners();await loadProfiles();
+  }
+  go(u&&me&&me.done?view:'me');
+  if(me&&!me.done)openStep(0);
+});
 </script>
 </body>
 </html>

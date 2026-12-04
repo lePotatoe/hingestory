@@ -1,0 +1,65 @@
+rules_version = '2';
+// HingeStory security rules. Paste into Firebase console > Firestore Database > Rules, then Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+
+    // One account per character: names/{world:ign} -> {uid}. First claim wins and can't be changed.
+    match /names/{key} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == me()
+                    && request.resource.data.keys().hasOnly(['uid']);
+      allow delete: if signedIn() && resource.data.uid == me();
+    }
+
+    // Profiles: anyone signed in can read; only the owner of the claimed character can write.
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && uid == me()
+                            && request.resource.data.uid == me()
+                            && get(/databases/$(database)/documents/names/$(request.resource.data.nameKey)).data.uid == me()
+                            && request.resource.data.size() < 40;
+      allow delete: if signedIn() && uid == me();
+    }
+
+    // Likes: likes/{from}_{to}. Only the sender and receiver can see one.
+    match /likes/{id} {
+      allow get: if signedIn() && (resource == null || resource.data.from == me() || resource.data.to == me());
+      allow list: if signedIn() && (resource.data.from == me() || resource.data.to == me());
+      allow create: if signedIn() && request.resource.data.from == me()
+                    && request.resource.data.to != me()
+                    && id == me() + '_' + request.resource.data.to;
+      allow delete: if signedIn() && resource.data.from == me();
+    }
+
+    // Matches only exist when both people liked each other. Either one can unmatch.
+    match /matches/{id} {
+      function users() { return request.resource.data.users; }
+      allow get: if signedIn() && (resource == null || me() in resource.data.users);
+      allow list: if signedIn() && me() in resource.data.users;
+      allow create: if signedIn() && users().size() == 2 && me() in users()
+                    && users()[0] < users()[1]
+                    && id == users()[0] + '_' + users()[1]
+                    && exists(/databases/$(database)/documents/likes/$(users()[0] + '_' + users()[1]))
+                    && exists(/databases/$(database)/documents/likes/$(users()[1] + '_' + users()[0]));
+      allow delete: if signedIn() && me() in resource.data.users;
+
+      match /messages/{msg} {
+        function inMatch() { return me() in get(/databases/$(database)/documents/matches/$(id)).data.users; }
+        allow read: if signedIn() && inMatch();
+        allow create: if signedIn() && inMatch()
+                      && request.resource.data.from == me()
+                      && request.resource.data.t is string
+                      && request.resource.data.t.size() > 0
+                      && request.resource.data.t.size() <= 300
+                      && request.resource.data.at == request.time;
+      }
+    }
+
+    // Reports: players can file them; only you can read them, in the Firebase console.
+    match /reports/{id} {
+      allow create: if signedIn() && request.resource.data.by == me();
+    }
+  }
+}
