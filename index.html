@@ -205,7 +205,7 @@ footer a{color:inherit}
   <button data-v="me"><b>☺</b>Me</button>
 </nav>
 
-<footer>Fan parody, not affiliated with Hinge or Nexon. MapleStory assets © Nexon, served by <a href="https://maplestory.io" target="_blank" rel="noopener">maplestory.io</a>. Character lookup by <a href="https://classicrank.com" target="_blank" rel="noopener">ClassicRank</a>. All profiles are made up.</footer>
+<footer>Fan parody, not affiliated with Hinge or Nexon. MapleStory assets © Nexon, served by <a href="https://maplestory.io" target="_blank" rel="noopener">maplestory.io</a>. Character lookup by <a href="https://classicrank.com" target="_blank" rel="noopener">ClassicRank</a>.</footer>
 
 <div class="scrim" id="likeSheet" hidden><div class="sheet" role="dialog" aria-label="Send a like">
   <h3 id="likeTitle">Like</h3>
@@ -259,35 +259,8 @@ const charImg=(look,cls,color)=>img(charURLs(look),stand(look,color),cls,'');
 /* ---------- data ---------- */
 
 const P=(o)=>o;
-const PROFILES=[
-P({id:'lilyleaf',name:'LilyLeaf',lvl:68,job:'Priest',family:'Magician',world:'windia',loc:'Seattle, WA',play:'Night owl',intent:'Long-term relationship',interests:['Party Quests','Bossing','Pet care'],mob:2230100,color:'#7fb5ff',back:true,
- look:{skin:2000,hair:31040,face:21000,gear:[1041002,1061002,1072001,1382000]},
- prompts:[['Green flag','Doesn\'t KS.'],['I\'ll fall for you if','you say "ty for the haste" without being asked.'],['My love language','Holy Symbol. Every 2 minutes. Forever.']]}),
-P({id:'xxdarkslayerxx',name:'xXDarkSlayerXx',lvl:41,job:'Fighter',family:'Warrior',world:'zenith',loc:'Columbus, OH',play:'Weekend warrior',intent:'Just vibing',interests:['Grinding','Jump Quests','Smega spamming'],mob:3210100,color:'#c0392b',back:true,
- look:{skin:2001,hair:30030,face:20000,gear:[1040002,1060002,1072001,1302000]},
- prompts:[['Typical Sunday','Grinding Wild Boars until my mom calls me for dinner.'],['Biggest scroll I\'ve ever passed','A 10% on my only good helmet. It worked. I cried.'],['Dealbreaker','You "buy" my Elixirs and run.']]}),
-P({id:'mesosmuncher',name:'MesosMuncher',lvl:55,job:'Bandit',family:'Thief',world:'windia',loc:'Toronto, ON',play:'Always AFK',intent:'Short-term fun',interests:['Free Market flipping','Scroll gambling','Rare drop hunting'],mob:9300018,color:'#3b3b3b',back:false,
- look:{skin:2000,hair:30020,face:20002,gear:[1040006,1060006,1072001,1332000]},
- prompts:[['My most irrational fear','The Free Market crashing while I\'m asleep.'],['My Free Market shop sells','Overpriced pots and broken dreams.'],['Together we could','Corner the Ilbi market.']]}),
-P({id:'snailbae',name:'SnailBae',lvl:8,job:'Beginner',family:'Beginner',world:'zenith',loc:'',play:'Weekend warrior',intent:'Figuring out my goals',interests:['Questing','AFK in Henesys','Omok'],mob:100100,color:'#f6c445',back:true,
- look:{skin:2003,hair:31000,face:21001,gear:[1041006,1061002,1072001]},
- prompts:[['Fun fact','I\'ve been on Maple Island for 3 weeks and I\'m not leaving.'],['Green flag','Gives free Red Potions.'],['Never have I ever','Left Amherst.']]}),
-P({id:'zakumslayer',name:'ZakumSlayer',lvl:84,job:'Crusader',family:'Warrior',world:'windia',loc:'Austin, TX',play:'Night owl',intent:'Long-term, open to short',interests:['Bossing','Scroll gambling','Grinding'],mob:8800000,color:'#4b5d7a',back:true,
- look:{skin:2002,hair:30120,face:20000,gear:[1040002,1060002,1072001,1302000]},
- prompts:[['My most irrational fear','Zakum on a bad connection.'],['A shower thought','What if the Eye of Fire was the friends we made along the way?'],['I go crazy for','A Bishop who doesn\'t die in arms phase.']]}),
-P({id:'archerella',name:'Archerella',lvl:47,job:'Hunter',family:'Bowman',world:'windia',loc:'Vancouver, BC',play:'Morning grinder',intent:'Life partner',interests:['AFK in Henesys','Party Quests','NX fashion'],mob:1210102,color:'#5aa83c',back:true,
- look:{skin:2000,hair:31050,face:21000,gear:[1041002,1061002,1072001,1452002]},
- prompts:[['Typical Sunday','AFK in the Free Market.'],['Green flag','Says "cc" before taking my spot. Then actually cc\'s.'],['The mob I\'d take on a first date','Orange Mushroom. Classic, cute, drops mesos.']]}),
-P({id:'ludilove',name:'LudiLove',lvl:61,job:'Ice/Lightning Wizard',family:'Magician',world:'zenith',loc:'Chicago, IL',play:'Weekend warrior',intent:'Short-term, open to long',interests:['Party Quests','Jump Quests','Omok'],mob:3230100,color:'#3aa0d8',back:false,
- look:{skin:2001,hair:31040,face:21001,gear:[1041006,1061002,1072001,1382000]},
- prompts:[['I\'m convinced that','LPQ is the best first date.'],['Dealbreaker','You leave the party at stage 8.'],['My simple pleasures','Chain Lightning on a full map.']]}),
-P({id:'nautigal',name:'NautiGal',lvl:33,job:'Gunslinger',family:'Pirate',world:'zenith',loc:'Honolulu, HI',play:'Morning grinder',intent:'Just vibing',interests:['Questing','Pet care','NX fashion'],mob:1110101,color:'#1e8c8c',back:true,
- look:{skin:2002,hair:31000,face:21000,gear:[1041002,1061002,1072001,1482000]},
- prompts:[['Unusual skills','Can fall off a rope in under a second.'],['Biggest risk I\'ve taken','Going pirate before anyone knew how to play pirate.'],['Green flag','Doesn\'t ask "what class is that?"']]}),
-P({id:'orbisangel',name:'OrbisAngel',lvl:74,job:'Hermit',family:'Thief',world:'windia',loc:'Brooklyn, NY',play:'Night owl',intent:'Long-term relationship',interests:['Jump Quests','Bossing','Leeching'],mob:4230116,color:'#c7b6ff',back:true,
- look:{skin:2000,hair:30000,face:20001,gear:[1040006,1060006,1072001,1472000]},
- prompts:[['The way to win me over','Tell me which tower floor you\'re on and I\'ll meet you there.'],['My greatest strength','Haste. You\'re welcome.'],['I want someone who','Can do the Orbis jump quest without crying.']]}),
-];
+// Other players' profiles. Empty until a shared database is connected.
+const PROFILES=[];
 // Profile setup options
 const PLAYTIMES=['Morning grinder','After work','Night owl','Weekend warrior','Always AFK'];
 const INTENTS=['Life partner','Long-term relationship','Long-term, open to short','Short-term, open to long','Short-term fun','Just vibing','Figuring out my goals'];
@@ -299,7 +272,7 @@ const REPLIES=['can u carry me through LPQ','lol same','brb mom says dinner','wa
 /* ---------- state ---------- */
 const KEY='hingestory.v1';
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
-const DEF={seen:[],matches:[],chats:{},ticketDay:'',tickets:1,me:null,likesYou:['lilyleaf','orbisangel'],crCache:{}};
+const DEF={seen:[],matches:[],chats:{},ticketDay:'',tickets:1,me:null,likesYou:[],crCache:{}};
 let S;
 try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=structuredClone(DEF)}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -341,13 +314,17 @@ function renderDeck(){
   if(!ready()){cur=null;$('passBtn').hidden=true;needProfile($('deck'));return}
   cur=next();
   $('passBtn').hidden=!cur||$('v-discover').hidden;
+  if(!cur&&!PROFILES.length){
+    $('deck').innerHTML=`<div class="empty">${img([mobURL(100100)],'','', 'Snail')}<h2>No Maplers here yet</h2><p class="muted">Other players will show up here once they make profiles.</p></div>`;
+    return;
+  }
   if(!cur){
     const any=PROFILES.some(p=>!S.seen.includes(p.id));
     $('deck').innerHTML=`<div class="empty">${img([mobURL(100100)],'','', 'Snail')}<h2>${any?'Nobody matches your preferences':'You\'ve seen everyone in this channel'}</h2><p class="muted">${any?'Widen your level range, world or jobs to see more Maplers.':'Change channel to see them again.'}</p><button class="btn" id="cc">${any?'Edit preferences':'Change channel'}</button></div>`;
     $('cc').onclick=any?()=>{go('me');openStep(5)}:()=>{S.seen=S.seen.filter(id=>S.matches.includes(id));save();renderDeck()};
     return;
   }
-  const p=cur,rare=S.likesYou.includes(p.id)&&p.id==='orbisangel';
+  const p=cur,rare=false;
   $('deck').innerHTML=`<article id="card" class="${rare?'rareglow':''}" style="border-radius:14px">${rare?'<div class="rarebadge" style="position:static;display:inline-block;margin-bottom:8px">Rare drop! They sent you a Gachapon Ticket</div>':''}${cardHTML(p,true,img([mobURL(p.mob)],'','mob','')+charImg(p.look,'char',p.color))}</article>`;
   $('deck').querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>openLike(b.dataset.like));
 }
@@ -402,7 +379,7 @@ function renderLikes(){
   if(!ready()){$('likesDot').hidden=true;needProfile($('likesList'));return}
   const l=S.likesYou.map(byId).filter(p=>p&&!S.matches.includes(p.id));
   $('likesDot').hidden=!l.length;$('likesDot').textContent=l.length;
-  $('likesList').innerHTML=l.length?l.map(p=>`<button class="li" data-p="${p.id}"><span class="av">${charImg(p.look,'',p.color)}</span><span><b>${esc(p.name)}</b><small>${p.id==='orbisangel'?'Sent you a Gachapon Ticket':'Liked your profile'} · Lv. ${p.lvl} ${esc(p.job)}</small></span><span class="go">›</span></button>`).join('')
+  $('likesList').innerHTML=l.length?l.map(p=>`<button class="li" data-p="${p.id}"><span class="av">${charImg(p.look,'',p.color)}</span><span><b>${esc(p.name)}</b><small>Liked your profile · Lv. ${p.lvl} ${esc(p.job)}</small></span><span class="go">›</span></button>`).join('')
     :`<div class="empty"><p class="muted">No new likes yet. Go hand out some Haste.</p></div>`;
   $('likesList').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
     const p=byId(b.dataset.p);S.seen=S.seen.filter(x=>x!==p.id);save();
