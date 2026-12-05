@@ -291,7 +291,9 @@ window.hsNext=el=>{
   if(el.dataset.fb&&el.src!==el.dataset.fb){el.src=el.dataset.fb;el.dataset.fb='';return}
   el.style.visibility='hidden';
 };
-const photoImg=(m,cls)=>img(m&&m.photo?[m.photo]:[],stand(),cls,m?m.name:'');
+// Only ever show photos hosted by ClassicRank, even if someone edits their database entry by hand.
+const crUrl=u=>typeof u==='string'&&/^https:\/\/classicrank\.com\//.test(u);
+const photoImg=(m,cls)=>img(m&&crUrl(m.photo)?[m.photo]:[],stand(),cls,m?m.name:'');
 
 /* ---------- options ---------- */
 const PLAYTIMES=['Morning grinder','After work','Night owl','Weekend warrior','Always AFK'];
@@ -543,7 +545,7 @@ function startListeners(){
 /* ---------- me + ClassicRank ---------- */
 // Name, level, job and photo only ever come from ClassicRank and can't be edited by hand.
 const fromCR=(d,world)=>({name:d.name,lvl:d.level??null,job:d.job||d.family||'Unknown',tier:d.job_tier_label||'',family:d.family||JOB_FAMILY[d.job]||'Beginner',fame:d.fame??null,rank:d.overall_rank??null,world:d.world||world,photo:d.photo||'',url:d.profile_url||'https://classicrank.com'});
-const summary=m=>`<b style="font-size:20px">${esc(m.name)}</b><div class="muted">Lv. ${esc(m.lvl??'?')} ${esc(m.job)}${m.tier?' ('+esc(m.tier)+')':''}<br>${esc(WORLD[m.world]||m.world)} · Fame ${esc(m.fame??'?')} · #${esc(m.rank??'?')} in world</div><div style="font-size:13px;margin-top:4px"><a href="${esc(m.url)}" target="_blank" rel="noopener">View on ClassicRank</a></div>`;
+const summary=m=>`<b style="font-size:20px">${esc(m.name)}</b><div class="muted">Lv. ${esc(m.lvl??'?')} ${esc(m.job)}${m.tier?' ('+esc(m.tier)+')':''}<br>${esc(WORLD[m.world]||m.world)} · Fame ${esc(m.fame??'?')} · #${esc(m.rank??'?')} in world</div><div style="font-size:13px;margin-top:4px"><a href="${esc(crUrl(m.url)?m.url:'https://classicrank.com')}" target="_blank" rel="noopener">View on ClassicRank</a></div>`;
 let pending=null;
 const STEPS=['Location','Playtime','Looking for','Interests','Prompts','Preferences'];
 let step=null,editing=false,draft=null,editMenu=false;

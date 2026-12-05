@@ -13,13 +13,35 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.uid == me();
     }
 
+    // Profile field checks: only known fields, sensible sizes, and photos/links from ClassicRank only.
+    function str(v, max) { return v is string && v.size() <= max; }
+    function numOrNull(v) { return v == null || (v is number && v >= 0 && v < 100000000); }
+    function crLink(v) { return v == '' || (v is string && v.size() <= 300 && v.matches('https://classicrank[.]com(/.*)?')); }
+    function prompt(ps, i) { return ps.size() <= i || (str(ps[i].q, 120) && str(ps[i].a, 150)); }
+    function validProfile(d) {
+      return d.keys().hasOnly(['uid','nameKey','name','lvl','job','tier','family','fame','rank','world','photo','url',
+                               'loc','play','intent','interests','prompts','prefs','done','updatedAt'])
+        && str(d.name, 20) && d.name.size() > 0 && str(d.world, 20)
+        && d.nameKey == d.world + ':' + d.name.lower()
+        && (!('lvl' in d) || (d.lvl == null || (d.lvl is number && d.lvl >= 0 && d.lvl <= 300)))
+        && (!('fame' in d) || numOrNull(d.fame)) && (!('rank' in d) || numOrNull(d.rank))
+        && str(d.get('job', ''), 40) && str(d.get('tier', ''), 40) && str(d.get('family', ''), 20)
+        && crLink(d.get('photo', '')) && crLink(d.get('url', ''))
+        && str(d.get('loc', ''), 40) && str(d.get('play', ''), 40) && str(d.get('intent', ''), 40)
+        && d.get('interests', []) is list && d.get('interests', []).size() <= 5
+        && d.get('prompts', []) is list && d.get('prompts', []).size() <= 3
+        && prompt(d.get('prompts', []), 0) && prompt(d.get('prompts', []), 1) && prompt(d.get('prompts', []), 2)
+        && d.get('prefs', {}) is map && d.get('prefs', {}).size() <= 6
+        && d.get('done', false) is bool;
+    }
+
     // Profiles: anyone signed in can read; only the owner of the claimed character can write.
     match /profiles/{uid} {
       allow read: if signedIn();
       allow create, update: if signedIn() && uid == me()
                             && request.resource.data.uid == me()
                             && get(/databases/$(database)/documents/names/$(request.resource.data.nameKey)).data.uid == me()
-                            && request.resource.data.size() < 40;
+                            && validProfile(request.resource.data);
       allow delete: if signedIn() && uid == me();
     }
 
