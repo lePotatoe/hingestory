@@ -107,6 +107,9 @@ h2{font-size:28px;line-height:1.1;margin:8px 0 14px;letter-spacing:-.01em}
 .row{display:flex;flex-wrap:wrap;gap:10px}
 .modal{align-items:center}
 .invite{width:min(92vw,420px);background:#f6e9c9;border:3px solid #6b4a22;border-radius:8px;box-shadow:0 8px 0 #6b4a22;padding:0 0 18px;text-align:center;overflow:hidden}
+.pview{width:min(94vw,520px);max-height:90vh;overflow:auto;background:var(--bg);border-radius:16px;padding:14px 16px 18px;text-align:left}
+.pview .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.chathead .who{width:auto;cursor:pointer;border:0;font:inherit;color:inherit}
 .invite .bar{background:#6b4a22;color:#f6e9c9;padding:6px 10px;font-size:14px;text-align:left}
 .invite .duo{display:flex;justify-content:center;align-items:flex-end;gap:18px;padding:18px 10px 6px;min-height:150px}
 .invite .duo img{image-rendering:pixelated;max-height:130px}
@@ -484,10 +487,11 @@ async function openChat(id){
   const m=matches.get(id);if(!m){toast(`You're no longer buddies.`);return}
   closeChat();openMatch=id;
   const p=await partnerOf(m);
-  $('matchesWrap').innerHTML=`<div class="chathead"><button class="back" id="back" aria-label="Back">‹</button><span class="li" style="padding:0;background:none"><span class="av" style="width:44px;height:44px">${photoImg(p,'')}</span><b>${esc(p.name)}</b></span><div class="acts"><button class="btn alt" id="unm">Remove buddy</button><button class="btn alt" id="rep">Report</button></div></div>
+  $('matchesWrap').innerHTML=`<div class="chathead"><button class="back" id="back" aria-label="Back">‹</button><button class="li who" id="who" style="padding:0;background:none" aria-label="View ${esc(p.name)}'s profile"><span class="av" style="width:44px;height:44px">${photoImg(p,'')}</span><b>${esc(p.name)}</b></button><div class="acts"><button class="btn alt" id="vp">View profile</button><button class="btn alt" id="unm">Remove buddy</button><button class="btn alt" id="rep">Report</button></div></div>
   <div class="chatbox" id="cb"><div class="ln sys">You and ${esc(p.name)} are now buddies. Whisper away!</div></div>
   <form class="compose" id="cf"><input id="ct" maxlength="300" placeholder="Whisper to ${esc(p.name)}..." autocomplete="off"><button class="btn">Send</button></form>`;
   $('back').onclick=()=>{closeChat();renderMatches()};
+  $('vp').onclick=$('who').onclick=()=>viewProfile(p);
   $('unm').onclick=()=>armed($('unm'),'Tap again to remove',()=>unmatch(id));
   $('rep').onclick=()=>armed($('rep'),'Tap again: report and remove',async()=>{
     try{await addDoc(collection(db,'reports'),{by:uid(),uid:m.other,name:p.name,at:serverTimestamp()})}catch(e){fail(e,'send the report');return}
@@ -502,6 +506,12 @@ async function openChat(id){
     cb.innerHTML=`<div class="ln sys">You and ${esc(p.name)} are now buddies. Whisper away!</div>`+snap.docs.map(d=>{const x=d.data(),mine=x.from===uid();return `<div class="ln ${mine?'me':'whisper-ln'}">${esc(mine?me.name:p.name)} : ${esc(x.t)}</div>`}).join('');
     cb.scrollTop=cb.scrollHeight;
   },e=>{if(openMatch===id)console.warn('chat closed',e)});
+}
+// Read-only profile card for a buddy: same layout as Discover, no like buttons.
+function viewProfile(p){
+  if(!p.job){toast(`${p.name}'s profile isn't available anymore.`);return}
+  showModal(`<div class="pview"><div class="top"><small class="muted">Buddy profile</small><button class="btn alt" id="pvClose" style="padding:6px 12px;font-size:13px">Close</button></div>${cardHTML(p,false,photoImg(p,'char big'))}<div style="font-size:13px;margin-top:10px"><a href="${esc(crUrl(p.url)?p.url:'https://classicrank.com')}" target="_blank" rel="noopener">View on ClassicRank</a></div></div>`);
+  $('pvClose').onclick=closeModal;
 }
 function armed(b,label,fn){
   if(b.dataset.armed){delete b.dataset.armed;fn();return}
